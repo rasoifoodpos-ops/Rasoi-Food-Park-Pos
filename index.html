@@ -183,7 +183,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v1.0 Clean (Auto 1s Sync)</span>
+            <span>v1.0 Fixed (Auto 1s Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -390,58 +390,9 @@
     </div>
   </div>
 
-  <!-- Auto 1s Live Sync Modal -->
-  <div id="sync-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
-    <div class="card-surface w-full max-w-xl p-5 sm:p-6 shadow-2xl my-auto space-y-4">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <div>
-          <h3 class="text-base sm:text-lg font-bold text-amber-400">Auto 1s Live Sync (Active Automatically)</h3>
-          <p class="text-xs text-slate-400">Automatic 1s Firebase Realtime Sync + JSON Backup/Restore</p>
-        </div>
-        <button onclick="closeSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
-      </div>
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="text-slate-400 block mb-1">Station Label on This Device</label>
-          <input id="sync-station-label" type="text" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
-        </div>
-        <div>
-          <label class="text-slate-400 block mb-1">Firebase Realtime Database URL</label>
-          <input id="sync-firebase-url" type="url" placeholder="https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
-        </div>
-        <div>
-          <label class="text-slate-400 block mb-1">Shared Room Key</label>
-          <input id="sync-room-key" type="text" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
-        </div>
-        <div class="flex items-center justify-between card-elevated p-3">
-          <div>
-            <div class="font-semibold text-white">Simulate Offline Mode</div>
-            <div class="text-[11px] text-slate-400">Queue bills locally and push when reconnected</div>
-          </div>
-          <input id="sync-offline-toggle" type="checkbox" class="w-4 h-4 accent-amber-400" />
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
-        <div class="flex flex-wrap gap-2">
-          <button onclick="exportStateJson()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">Export JSON</button>
-          <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
-            Import JSON
-            <input type="file" accept=".json" onchange="importStateJson(event)" class="hidden" />
-          </label>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="closeSyncModal()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">Close</button>
-          <button onclick="saveSyncSettingsAndPush()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Save &amp; Sync Now</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V1_STATE';
-    const STATE_VERSION = 12;
+    const STATE_VERSION = 13;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_CHANNEL';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const DEFAULT_FIREBASE_DB_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -859,7 +810,7 @@
       } else {
         document.body.classList.remove('pos-locked');
         if (closeBtn) closeBtn.classList.remove('hidden');
-        if (cancelBtn) cancelBtn.classList.remove('hidden');
+        if (cancelBtn) closeBtn.classList.remove('hidden');
       }
     }
 
@@ -1564,11 +1515,11 @@
         if (matched && matched.name && !state.posCustomerName.trim()) {
           state.posCustomerName = matched.name;
           const nameInp = document.getElementById('pos-customer-name-input');
-          if (nameInp) nameInp.value = matched.name;
+          if (nameInp && document.activeElement !== nameInp) nameInp.value = matched.name;
         }
       }
       persistCurrentCartToTableIfDineIn();
-      saveState(false);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
     function renderPosView() {
@@ -1661,7 +1612,7 @@
                 </div>
                 <div>
                   <label class="text-slate-400 block mb-1">Customer Name</label>
-                  <input id="pos-customer-name-input" type="text" value="${state.posCustomerName}" oninput="state.posCustomerName = this.value; persistCurrentCartToTableIfDineIn(); saveState(false);" placeholder="Guest Name" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
+                  <input id="pos-customer-name-input" type="text" value="${state.posCustomerName}" oninput="state.posCustomerName = this.value; persistCurrentCartToTableIfDineIn();" placeholder="Guest Name" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
                 </div>
               </div>
 
@@ -3420,25 +3371,6 @@
       if (lastPrintedOrder) { if (activePrintMode === 'KOT') openPrintKotForOrder(lastPrintedOrder, lastPrintedOrder._kotNo || 'KOT'); else openPrintBillForOrder(lastPrintedOrder); }
     }
 
-    function openSyncModal() {
-      document.getElementById('sync-station-label').value = state.settings.stationName || 'Auto 1s Sync';
-      document.getElementById('sync-firebase-url').value = state.settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL;
-      document.getElementById('sync-room-key').value = state.settings.firebaseRoom || DEFAULT_FIREBASE_ROOM;
-      document.getElementById('sync-offline-toggle').checked = !!state.settings.simulateOffline;
-      document.getElementById('sync-modal').classList.remove('hidden');
-    }
-
-    function closeSyncModal() { document.getElementById('sync-modal').classList.add('hidden'); }
-
-    function saveSyncSettingsAndPush() {
-      state.settings.stationName = document.getElementById('sync-station-label').value.trim() || 'Auto 1s Sync';
-      state.settings.firebaseDbUrl = document.getElementById('sync-firebase-url').value.trim() || DEFAULT_FIREBASE_DB_URL;
-      state.settings.firebaseRoom = document.getElementById('sync-room-key').value.trim() || DEFAULT_FIREBASE_ROOM;
-      state.settings.simulateOffline = document.getElementById('sync-offline-toggle').checked;
-      if (!state.settings.simulateOffline && state.offlineQueue.length > 0) { state.offlineQueue = []; showToast('Queued offline orders synced'); }
-      saveState(true); closeSyncModal(); renderAll(); showToast('Auto 1s sync active');
-    }
-
     function quickBackupNow() { state.settings.lastBackupLabel = 'Just now'; saveState(false); exportStateJson(); showToast('Backup exported'); }
 
     function exportStateJson() {
@@ -3451,28 +3383,12 @@
       URL.revokeObjectURL(url);
     }
 
-    function importStateJson(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const imported = JSON.parse(e.target.result);
-          state = { ...createInitialState(), ...imported, version: STATE_VERSION, updatedAt: Date.now() };
-          state.orders = deduplicateOrdersList(state.orders);
-          if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
-          saveState(true); closeSyncModal(); renderAll(); showToast('Backup restored across devices');
-        } catch (err) { showToast('Invalid JSON backup file'); }
-      };
-      reader.readAsText(file);
-    }
-
     function registerShortcuts() {
       document.addEventListener('keydown', (e) => {
         if (!isPosSessionUnlocked) return;
         if (e.key === 'F2') { e.preventDefault(); quickStartOrder('Dine In'); }
         else if (e.key === 'F8') { e.preventDefault(); if (state.orders[0] && !isPrintingNow) openPrintBillForOrder(state.orders[0]); }
-        else if (e.key === 'Escape') { closePrintModal(); closeSyncModal(); closeBluetoothPrinterModal(); closeAuthModal(); closeBillDeleteModal(); toggleMobileSidebar(false); }
+        else if (e.key === 'Escape') { closePrintModal(); closeBluetoothPrinterModal(); closeAuthModal(); closeBillDeleteModal(); toggleMobileSidebar(false); }
       });
     }
 
@@ -3490,11 +3406,20 @@
       const isTextLike = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && ['text', 'search', 'tel', 'number', 'password', 'email', 'url'].includes((activeEl.type || 'text').toLowerCase());
       const selStart = isTextLike && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
       const selEnd = isTextLike && typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null;
+      const liveInputSnapshot = {};
+      if (isTextLike && activeId) {
+        liveInputSnapshot[activeId] = activeEl.value;
+      }
 
       renderHeaderAndStatus();
       renderSidebar();
       renderView();
       applySessionGateState();
+
+      Object.keys(liveInputSnapshot).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = liveInputSnapshot[id];
+      });
 
       if (activeId) {
         const restored = document.getElementById(activeId);
@@ -3516,8 +3441,8 @@
         state.selectedDate = todayStr;
         saveState(false);
       }
-      state.settings.firebaseDbUrl = state.settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL;
-      state.settings.firebaseRoom = state.settings.firebaseRoom || DEFAULT_FIREBASE_ROOM;
+      state.settings.firebaseDbUrl = DEFAULT_FIREBASE_DB_URL;
+      state.settings.firebaseRoom = DEFAULT_FIREBASE_ROOM;
       initSyncChannel();
       registerShortcuts();
       renderAll();
