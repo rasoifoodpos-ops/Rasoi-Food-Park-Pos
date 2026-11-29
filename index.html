@@ -132,11 +132,11 @@
         <div class="p-3 border-t border-slate-800/90 space-y-2">
           <div class="card-elevated p-3 space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-amber-300">PC + Laptop + 2 Tabs</span>
+              <span class="text-[11px] font-bold text-amber-300">Auto 1s Live Sync</span>
               <span id="sidebar-sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             </div>
-            <div id="sidebar-sync-sub" class="text-[11px] text-slate-400">PC + Laptop + 2 Tabs • 1s Live</div>
-            <button onclick="openSyncModal()" class="w-full mt-1 py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 border border-slate-700 transition">Sync / Export / Import</button>
+            <div id="sidebar-sync-sub" class="text-[11px] text-slate-400">Auto Sync Active • 1s</div>
+            <button onclick="exportStateJson()" class="w-full mt-1 py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 border border-slate-700 transition">Export Backup JSON</button>
             <button onclick="resetTodaySalesAndState()" class="w-full py-1.5 px-2.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-[11px] font-bold text-rose-200 border border-rose-500/40 transition">Reset Today Sales to ₹0</button>
           </div>
         </div>
@@ -161,9 +161,9 @@
               <option value="Rasoi Food Park (Dining)">Rasoi Food Park (Dining)</option>
               <option value="Rasoi Food Park (Kitchen)">Rasoi Food Park (Kitchen)</option>
             </select>
-            <button onclick="showToast('All stations synced every 1s')" class="relative p-2 rounded-xl bg-[#131e33] border border-slate-700/80 text-slate-300 hover:text-white" title="Notifications">
+            <button onclick="forceSyncNowManual()" class="relative p-2 rounded-xl bg-[#131e33] border border-slate-700/80 text-slate-300 hover:text-white" title="Auto 1s Sync Active">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0h6z" /></svg>
-              <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+              <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400"></span>
             </button>
             <div class="flex items-center gap-2 bg-[#131e33] border border-slate-700/80 rounded-xl px-2.5 py-1">
               <div id="header-user-avatar" class="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-500 to-amber-400 flex items-center justify-center text-slate-950 font-extrabold text-xs shrink-0">AD</div>
@@ -183,13 +183,13 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v1.0 Cloud (1s Live Sync)</span>
+            <span>v1.0 Final (Auto 1s Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
-            <button onclick="openSyncModal()" class="flex items-center gap-1.5 text-emerald-400 font-semibold hover:underline">
+            <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
               <span id="footer-sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
-              <span id="footer-sync-label">Online (1s Live Sync)</span>
-            </button>
+              <span id="footer-sync-label">Auto Sync Active (1s)</span>
+            </span>
             <button onclick="quickBackupNow()" class="flex items-center gap-1.5 text-slate-300 hover:text-amber-300">
               <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               <span id="footer-backup-label">Backup: Today 10:45 AM</span>
@@ -285,7 +285,7 @@
             <input id="bt-feed-lines" type="number" min="1" max="8" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
           </div>
           <div>
-            <label class="text-slate-400 block mb-1">Print Copies (Always 1 Recommended)</label>
+            <label class="text-slate-400 block mb-1">Print Copies (Always 1)</label>
             <input id="bt-copies" type="number" min="1" max="1" value="1" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
           </div>
         </div>
@@ -365,7 +365,7 @@
     </div>
   </div>
 
-  <!-- Admin Approval Modal for Deleting / Cancelling Bills -->
+  <!-- Bill Delete Modal (No Logs Retained) -->
   <div id="bill-delete-approval-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
     <div class="card-surface w-full max-w-md p-5 sm:p-6 shadow-2xl my-auto space-y-4 border border-rose-500/40">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -380,11 +380,7 @@
       <div class="space-y-3 text-xs">
         <div id="delete-admin-pass-wrap">
           <label class="text-slate-400 block mb-1">Admin Password</label>
-          <input id="delete-approval-admin-pass" type="password" placeholder="Enter Admin password to approve deletion" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
-        </div>
-        <div>
-          <label class="text-slate-400 block mb-1">Reason for Bill Deletion</label>
-          <input id="delete-approval-reason" type="text" placeholder="e.g. Duplicate order / Customer cancelled" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          <input id="delete-approval-admin-pass" type="password" placeholder="Enter Admin password to delete bill" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
         </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
@@ -394,22 +390,17 @@
     </div>
   </div>
 
-  <!-- PC + Laptop + 2 Tabs Free Sync Modal -->
+  <!-- Auto 1s Live Sync Modal -->
   <div id="sync-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
     <div class="card-surface w-full max-w-xl p-5 sm:p-6 shadow-2xl my-auto space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-amber-400">PC + Laptop + 2 Tabs Free Sync (1s)</h3>
-          <p class="text-xs text-slate-400">Free Firebase Realtime Sync (1s) + Offline Queue + JSON Backup/Restore</p>
+          <h3 class="text-base sm:text-lg font-bold text-amber-400">Auto 1s Live Sync (Active Automatically)</h3>
+          <p class="text-xs text-slate-400">Automatic 1s Firebase Realtime Sync + JSON Backup/Restore</p>
         </div>
         <button onclick="closeSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-        <div class="card-elevated p-3"><div class="font-bold text-emerald-400">Computer + Laptop</div><div class="text-slate-300 mt-0.5">Counter, Billing &amp; Reports</div></div>
-        <div class="card-elevated p-3"><div class="font-bold text-sky-400">2 Tabs</div><div class="text-slate-300 mt-0.5">Floor Table &amp; KOT Token</div></div>
-        <div class="card-elevated p-3"><div class="font-bold text-amber-400">3-inch Wi-Fi/LAN</div><div class="text-slate-300 mt-0.5">80mm Thermal Printer</div></div>
       </div>
       <div class="space-y-3 text-xs">
         <div>
@@ -417,7 +408,7 @@
           <input id="sync-station-label" type="text" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
         </div>
         <div>
-          <label class="text-slate-400 block mb-1">Firebase Realtime Database URL (Free Spark Plan)</label>
+          <label class="text-slate-400 block mb-1">Firebase Realtime Database URL</label>
           <input id="sync-firebase-url" type="url" placeholder="https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
         </div>
         <div>
@@ -450,9 +441,11 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V1_STATE';
-    const STATE_VERSION = 9;
+    const STATE_VERSION = 11;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_CHANNEL';
     const LIVE_SYNC_INTERVAL_MS = 1000;
+    const DEFAULT_FIREBASE_DB_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const DEFAULT_FIREBASE_ROOM = 'RasoiFoodPark2026';
 
     let isPosSessionUnlocked = false;
     let activePrintMode = 'BILL';
@@ -461,6 +454,7 @@
     let isPrintingNow = false;
     let isPushingFirebase = false;
     let isPullingFirebase = false;
+    let lastLocalMutationAt = 0;
 
     const CATEGORIES = [
       { id: 'Indian Gravy Non Veg', label: 'Indian Gravy Non Veg', img: 'https://placehold.co/320x180/1e293b/34d399?text=Indian+Gravy+Non+Veg' },
@@ -722,7 +716,6 @@
         customCategories: [],
         tablesUpdatedAt: Date.now(),
         tableOrders: {},
-        billDeletionLogs: [],
         cart: [],
         metrics: {
           baseSales: 0, baseOrders: 0, baseDineIn: 0, baseTakeaway: 0, baseDelivery: 0, baseProfit: 0,
@@ -763,10 +756,10 @@
           gstin: '19AABCM4821K1Z5',
           taxPercent: 0,
           paperWidth: '80mm',
-          stationName: 'PC + Laptop + 2 Tabs',
+          stationName: 'Auto 1s Sync',
           simulateOffline: false,
-          firebaseDbUrl: 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app',
-          firebaseRoom: 'RasoiFoodPark2026',
+          firebaseDbUrl: DEFAULT_FIREBASE_DB_URL,
+          firebaseRoom: DEFAULT_FIREBASE_ROOM,
           lastBackupLabel: 'Today 10:45 AM',
           lastSyncTime: '1s Live',
           btPrinter: {
@@ -834,7 +827,7 @@
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
       const keepCreds = state.authCredentials;
       const keepSession = state.authSession;
-      const keepSettings = state.settings;
+      const keepSettings = { ...state.settings, firebaseDbUrl: DEFAULT_FIREBASE_DB_URL, firebaseRoom: DEFAULT_FIREBASE_ROOM };
       const keepMenu = state.menu;
       const keepStaff = state.staff;
       const keepRoster = state.attendanceRoster;
@@ -908,8 +901,8 @@
             settings: {
               ...base.settings,
               ...(parsed.settings || {}),
-              firebaseDbUrl: (parsed.settings && parsed.settings.firebaseDbUrl) || base.settings.firebaseDbUrl,
-              firebaseRoom: (parsed.settings && parsed.settings.firebaseRoom) || 'RasoiFoodPark2026',
+              firebaseDbUrl: (parsed.settings && parsed.settings.firebaseDbUrl) || DEFAULT_FIREBASE_DB_URL,
+              firebaseRoom: (parsed.settings && parsed.settings.firebaseRoom) || DEFAULT_FIREBASE_ROOM,
               btPrinter: { ...base.settings.btPrinter, ...((parsed.settings && parsed.settings.btPrinter) || {}), copies: 1 }
             }
           };
@@ -940,16 +933,27 @@
     function saveState(pushRemote = true) {
       state.orders = deduplicateOrdersList(state.orders);
       state.version = STATE_VERSION;
-      state.updatedAt = Date.now();
+      const nowStamp = Date.now();
+      state.updatedAt = nowStamp;
+      lastLocalMutationAt = nowStamp;
       state.settings.lastSyncTime = '1s Live';
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
       if (broadcastChannel) {
         try { broadcastChannel.postMessage({ type: 'STATE_UPDATE', payload: state }); } catch (err) {}
       }
-      if (pushRemote && state.settings.firebaseDbUrl && !state.settings.simulateOffline && !isPullingFirebase) {
+      if (pushRemote && !state.settings.simulateOffline && !isPullingFirebase) {
         pushToFirebase(state).catch(() => {});
       }
       updateSyncIndicators();
+    }
+
+    async function forceSyncNowManual() {
+      if (!state.settings.simulateOffline) {
+        await pushToFirebase(state).catch(() => {});
+        await pullFromFirebase().catch(() => {});
+      }
+      renderAll();
+      showToast('Auto 1s sync active');
     }
 
     function formatINR(num) {
@@ -967,7 +971,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => { el.classList.add('hidden'); }, 2500);
+      showToast._timer = setTimeout(() => { el.classList.add('hidden'); }, 2200);
     }
 
     function getTodayLocalDateString() {
@@ -1138,16 +1142,15 @@
         }
       });
       setInterval(() => {
-        if (state.settings.firebaseDbUrl && !state.settings.simulateOffline && !_isSubmittingPosOrder) {
+        if (!state.settings.simulateOffline && !_isSubmittingPosOrder) {
           pullFromFirebase().catch(() => {});
         }
       }, LIVE_SYNC_INTERVAL_MS);
     }
 
     function getFirebaseEndpoint() {
-      const base = (state.settings.firebaseDbUrl || '').trim().replace(/\/+$/, '');
-      const room = (state.settings.firebaseRoom || 'RasoiFoodPark2026').trim().replace(/[^a-zA-Z0-9_-]/g, '');
-      if (!base) return null;
+      const base = ((state.settings && state.settings.firebaseDbUrl) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
+      const room = ((state.settings && state.settings.firebaseRoom) || DEFAULT_FIREBASE_ROOM).trim().replace(/[^a-zA-Z0-9_-]/g, '');
       return `${base}/pos_rooms/${room}.json`;
     }
 
@@ -1186,11 +1189,13 @@
 
     async function pullFromFirebase() {
       if (isPullingFirebase || isPushingFirebase || _isSubmittingPosOrder) return;
-      const url = getFirebaseEndpoint();
-      if (!url) return;
+      if ((Date.now() - lastLocalMutationAt) < 1100) return;
+      const baseEndpoint = getFirebaseEndpoint();
+      if (!baseEndpoint) return;
+      const url = `${baseEndpoint}?_t=${Date.now()}`;
       isPullingFirebase = true;
       try {
-        const res = await fetch(url, { cache: 'no-store' });
+        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
         if (!res.ok) return;
         const remote = await res.json();
         if (remote && remote.updatedAt && Number(remote.updatedAt) > Number(state.updatedAt)) {
@@ -1227,7 +1232,7 @@
             }
           }
 
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           renderAll();
           if (!isPosSessionUnlocked) {
             refreshAuthModalLive();
@@ -1240,9 +1245,8 @@
 
     function updateSyncIndicators() {
       const offline = !!state.settings.simulateOffline;
-      const hasFirebase = !!(state.settings.firebaseDbUrl && state.settings.firebaseDbUrl.trim());
       const dotClass = offline ? 'bg-amber-400' : 'bg-emerald-400';
-      const label = offline ? `Offline Mode (${state.offlineQueue.length} queued)` : hasFirebase ? 'Online (1s Live Sync)' : 'Online (Cloud Sync)';
+      const label = offline ? `Offline Mode (${state.offlineQueue.length} queued)` : 'Auto Sync Active (1s)';
       const fDot = document.getElementById('footer-sync-dot');
       const fLbl = document.getElementById('footer-sync-label');
       const sDot = document.getElementById('sidebar-sync-dot');
@@ -1251,7 +1255,7 @@
       if (fDot) fDot.className = `w-2.5 h-2.5 rounded-full inline-block ${dotClass}`;
       if (fLbl) fLbl.textContent = label;
       if (sDot) sDot.className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
-      if (sSub) sSub.textContent = `${state.settings.stationName || 'PC + Laptop + 2 Tabs'} • 1s Live`;
+      if (sSub) sSub.textContent = offline ? 'Offline Queue' : 'Auto Sync Active • 1s';
       if (bLbl) bLbl.textContent = `Backup: ${state.settings.lastBackupLabel || 'Today 10:45 AM'}`;
     }
 
@@ -2013,7 +2017,7 @@
         <div class="space-y-4">
           <div class="card-surface p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div><h2 class="text-base font-bold text-white">All Orders (${state.orders.length})</h2><p class="text-xs text-slate-400">${admin ? 'Admin Active: Delete bills directly with audit logging.' : 'Staff Mode: Admin password required to delete bills.'}</p></div>
+              <div><h2 class="text-base font-bold text-white">All Orders (${state.orders.length})</h2><p class="text-xs text-slate-400">${admin ? 'Admin Active: Delete bills cleanly without logs.' : 'Staff Mode: Admin password required to delete bills.'}</p></div>
               <button onclick="quickStartOrder('Dine In')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">+ New Order</button>
             </div>
             <div class="overflow-x-auto">
@@ -2027,17 +2031,6 @@
               `}
             </div>
           </div>
-          ${state.billDeletionLogs.length > 0 ? `
-            <div class="card-surface p-4 space-y-2">
-              <h3 class="text-sm font-bold text-rose-300">Deleted Bills Log (${state.billDeletionLogs.length})</h3>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead><tr class="border-b border-slate-800 text-slate-400"><th class="py-1.5 pr-3">Bill #</th><th class="py-1.5 px-3">Amount</th><th class="py-1.5 px-3">Deleted By</th><th class="py-1.5 px-3">Approved By</th><th class="py-1.5 px-3">Reason</th><th class="py-1.5 pl-3 text-right">Time</th></tr></thead>
-                  <tbody class="divide-y divide-slate-800/70">${state.billDeletionLogs.map(log => `<tr><td class="py-2 pr-3 font-bold text-rose-300">${log.orderId}</td><td class="py-2 px-3">${formatINR(log.amount)}</td><td class="py-2 px-3">${log.requestedBy}</td><td class="py-2 px-3 text-emerald-300 font-semibold">${log.approvedBy}</td><td class="py-2 px-3 text-slate-300">${log.reason}</td><td class="py-2 pl-3 text-right text-slate-400">${log.timestamp}</td></tr>`).join('')}</tbody>
-                </table>
-              </div>
-            </div>
-          ` : ''}
         </div>
       `;
     }
@@ -2047,11 +2040,10 @@
       if (!ord) return;
       pendingDeleteOrderId = orderId;
       const admin = isAdminRole();
-      document.getElementById('delete-modal-title').textContent = admin ? `Delete Bill ${ord.id} (Admin Direct)` : `Admin Approval Required — Delete Bill ${ord.id}`;
-      document.getElementById('delete-bill-summary').textContent = admin ? `Bill ${ord.id} (${ord.type}, ${formatINR(ord.amount)}) will be permanently removed from orders and sales.` : `Bill ${ord.id} (${ord.type}, ${formatINR(ord.amount)}) — Enter Admin password to approve deletion.`;
+      document.getElementById('delete-modal-title').textContent = `Delete Bill ${ord.id}`;
+      document.getElementById('delete-bill-summary').textContent = `Bill ${ord.id} (${ord.type}, ${formatINR(ord.amount)}) will be removed.`;
       document.getElementById('delete-admin-pass-wrap').classList.toggle('hidden', admin);
       document.getElementById('delete-approval-admin-pass').value = '';
-      document.getElementById('delete-approval-reason').value = '';
       document.getElementById('bill-delete-approval-modal').classList.remove('hidden');
     }
 
@@ -2062,9 +2054,8 @@
       const admin = isAdminRole();
       if (!admin) {
         const enteredPass = document.getElementById('delete-approval-admin-pass').value;
-        if (enteredPass !== getAdminPasswordValue()) { showToast('Invalid Admin password — bill deletion blocked'); return; }
+        if (enteredPass !== getAdminPasswordValue()) { showToast('Invalid Admin password'); return; }
       }
-      const reason = document.getElementById('delete-approval-reason').value.trim() || (admin ? 'Deleted by Admin' : 'Admin approved bill deletion');
       const idx = state.orders.findIndex(o => o.id === pendingDeleteOrderId);
       if (idx >= 0) {
         const deleted = state.orders[idx];
@@ -2080,7 +2071,6 @@
           const tbl = state.tables.find(t => t.id === deleted.table);
           if (tbl) { tbl.status = 'Available'; tbl.elapsedMin = 0; tbl.occupiedSince = 0; tbl.amount = 0; tbl.guest = ''; }
         }
-        state.billDeletionLogs.unshift({ orderId: deleted.id, amount: delAmt, requestedBy: `${state.authSession.userName} (${state.authSession.role})`, approvedBy: 'Admin', reason, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
         saveState(true);
         renderAll();
         showToast(`Bill ${deleted.id} deleted`);
@@ -2910,10 +2900,7 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
-            <div class="flex flex-wrap gap-2">
-              <button onclick="openSyncModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 text-xs font-bold">PC + Laptop + 2 Tabs Settings</button>
-              <button onclick="resetTodaySalesAndState()" class="px-4 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs font-bold">Reset Today Sales to ₹0</button>
-            </div>
+            <button onclick="resetTodaySalesAndState()" class="px-4 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs font-bold">Reset Today Sales to ₹0</button>
             <button onclick="saveGeneralSettings()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Save Settings</button>
           </div>
         </div>
@@ -3434,9 +3421,9 @@
     }
 
     function openSyncModal() {
-      document.getElementById('sync-station-label').value = state.settings.stationName || 'PC + Laptop + 2 Tabs';
-      document.getElementById('sync-firebase-url').value = state.settings.firebaseDbUrl || 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app';
-      document.getElementById('sync-room-key').value = state.settings.firebaseRoom || 'RasoiFoodPark2026';
+      document.getElementById('sync-station-label').value = state.settings.stationName || 'Auto 1s Sync';
+      document.getElementById('sync-firebase-url').value = state.settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL;
+      document.getElementById('sync-room-key').value = state.settings.firebaseRoom || DEFAULT_FIREBASE_ROOM;
       document.getElementById('sync-offline-toggle').checked = !!state.settings.simulateOffline;
       document.getElementById('sync-modal').classList.remove('hidden');
     }
@@ -3444,12 +3431,12 @@
     function closeSyncModal() { document.getElementById('sync-modal').classList.add('hidden'); }
 
     function saveSyncSettingsAndPush() {
-      state.settings.stationName = document.getElementById('sync-station-label').value.trim() || 'PC + Laptop + 2 Tabs';
-      state.settings.firebaseDbUrl = document.getElementById('sync-firebase-url').value.trim();
-      state.settings.firebaseRoom = document.getElementById('sync-room-key').value.trim() || 'RasoiFoodPark2026';
+      state.settings.stationName = document.getElementById('sync-station-label').value.trim() || 'Auto 1s Sync';
+      state.settings.firebaseDbUrl = document.getElementById('sync-firebase-url').value.trim() || DEFAULT_FIREBASE_DB_URL;
+      state.settings.firebaseRoom = document.getElementById('sync-room-key').value.trim() || DEFAULT_FIREBASE_ROOM;
       state.settings.simulateOffline = document.getElementById('sync-offline-toggle').checked;
       if (!state.settings.simulateOffline && state.offlineQueue.length > 0) { state.offlineQueue = []; showToast('Queued offline orders synced'); }
-      saveState(true); closeSyncModal(); renderAll(); showToast('1s Live Sync settings saved');
+      saveState(true); closeSyncModal(); renderAll(); showToast('Auto 1s sync active');
     }
 
     function quickBackupNow() { state.settings.lastBackupLabel = 'Just now'; saveState(false); exportStateJson(); showToast('Backup exported'); }
@@ -3529,6 +3516,8 @@
         state.selectedDate = todayStr;
         saveState(false);
       }
+      state.settings.firebaseDbUrl = state.settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL;
+      state.settings.firebaseRoom = state.settings.firebaseRoom || DEFAULT_FIREBASE_ROOM;
       initSyncChannel();
       registerShortcuts();
       renderAll();
