@@ -183,7 +183,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v1.0 Cloud (Category Menu)</span>
+            <span>v1.0 Cloud (Single-Bill Fixed)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <button onclick="openSyncModal()" class="flex items-center gap-1.5 text-emerald-400 font-semibold hover:underline">
@@ -285,8 +285,8 @@
             <input id="bt-feed-lines" type="number" min="1" max="8" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
           </div>
           <div>
-            <label class="text-slate-400 block mb-1">Print Copies</label>
-            <input id="bt-copies" type="number" min="1" max="3" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
+            <label class="text-slate-400 block mb-1">Print Copies (Always 1 Recommended)</label>
+            <input id="bt-copies" type="number" min="1" max="1" value="1" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
           </div>
         </div>
       </div>
@@ -418,7 +418,7 @@
         </div>
         <div>
           <label class="text-slate-400 block mb-1">Firebase Realtime Database URL (Free Spark Plan)</label>
-          <input id="sync-firebase-url" type="url" placeholder="https://ms-cafe-pos-new-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          <input id="sync-firebase-url" type="url" placeholder="https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
         </div>
         <div>
           <label class="text-slate-400 block mb-1">Shared Room Key</label>
@@ -450,13 +450,16 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V1_STATE';
-    const STATE_VERSION = 7;
+    const STATE_VERSION = 8;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_CHANNEL';
 
     let isPosSessionUnlocked = false;
     let activePrintMode = 'BILL';
     let posSearchQuery = '';
     let customerSearchQuery = '';
+    let isPrintingNow = false;
+    let isPushingFirebase = false;
+    let isPullingFirebase = false;
 
     const CATEGORIES = [
       { id: 'Indian Gravy Non Veg', label: 'Indian Gravy Non Veg', img: 'https://placehold.co/320x180/1e293b/34d399?text=Indian+Gravy+Non+Veg' },
@@ -761,7 +764,7 @@
           paperWidth: '80mm',
           stationName: 'PC + Laptop + 2 Tabs',
           simulateOffline: false,
-          firebaseDbUrl: 'https://ms-cafe-pos-new-default-rtdb.asia-southeast1.firebasedatabase.app',
+          firebaseDbUrl: 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app',
           firebaseRoom: 'RasoiFoodPark2026',
           lastBackupLabel: 'Today 10:45 AM',
           lastSyncTime: 'Just now',
@@ -769,7 +772,7 @@
             model: 'SC588',
             deviceNameFilter: 'SC588',
             currencyPrefix: 'Rs.',
-            autoConnect: true,
+            autoConnect: false,
             feedLines: 3,
             copies: 1
           }
@@ -879,33 +882,12 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           const base = createInitialState();
-          if (!parsed || parsed.version !== STATE_VERSION) {
-            const fresh = createInitialState();
-            fresh.menu = DEFAULT_MS_CAFE_MENU.map(m => ({ ...m }));
-            if (parsed && parsed.authCredentials) fresh.authCredentials = parsed.authCredentials;
-            if (parsed && parsed.settings) {
-              fresh.settings = {
-                ...fresh.settings,
-                firebaseDbUrl: parsed.settings.firebaseDbUrl || base.settings.firebaseDbUrl,
-                firebaseRoom: 'RasoiFoodPark2026',
-                stationName: parsed.settings.stationName || 'PC + Laptop + 2 Tabs',
-                cafeName: parsed.settings.cafeName || base.settings.cafeName,
-                gstin: parsed.settings.gstin || base.settings.gstin
-              };
-            }
-            if (parsed && Array.isArray(parsed.staff)) fresh.staff = parsed.staff.map(normalizeStaffRecord);
-            if (parsed && Array.isArray(parsed.customers)) fresh.customers = parsed.customers;
-            if (parsed && Array.isArray(parsed.inventory)) fresh.inventory = parsed.inventory;
-            if (parsed && Array.isArray(parsed.attendanceRoster)) fresh.attendanceRoster = parsed.attendanceRoster;
-            if (parsed && parsed.attendanceLogs) fresh.attendanceLogs = parsed.attendanceLogs;
-            if (parsed && Array.isArray(parsed.advanceHistory)) fresh.advanceHistory = parsed.advanceHistory;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-            return fresh;
-          }
           return {
             ...base,
             ...parsed,
+            version: STATE_VERSION,
             menu: (Array.isArray(parsed.menu) && parsed.menu.length > 0) ? parsed.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m })),
+            orders: Array.isArray(parsed.orders) ? deduplicateOrdersList(parsed.orders) : [],
             authSession: { ...base.authSession, ...(parsed.authSession || {}) },
             authCredentials: { ...base.authCredentials, ...(parsed.authCredentials || {}) },
             kotPrintStats: {
@@ -925,7 +907,9 @@
             settings: {
               ...base.settings,
               ...(parsed.settings || {}),
-              btPrinter: { ...base.settings.btPrinter, ...((parsed.settings && parsed.settings.btPrinter) || {}) }
+              firebaseDbUrl: (parsed.settings && parsed.settings.firebaseDbUrl) || base.settings.firebaseDbUrl,
+              firebaseRoom: (parsed.settings && parsed.settings.firebaseRoom) || 'RasoiFoodPark2026',
+              btPrinter: { ...base.settings.btPrinter, ...((parsed.settings && parsed.settings.btPrinter) || {}), copies: 1 }
             }
           };
         }
@@ -935,7 +919,25 @@
       return createInitialState();
     }
 
+    function deduplicateOrdersList(ordersArr) {
+      const seenIds = new Set();
+      const seenKeys = new Set();
+      const out = [];
+      (ordersArr || []).forEach(o => {
+        if (!o) return;
+        const oid = String(o.id || '').trim();
+        const dedupKey = `${o.date || ''}|${o.time || ''}|${o.type || ''}|${o.table || ''}|${Number(o.amount) || 0}|${o.items || ''}`;
+        if (oid && seenIds.has(oid)) return;
+        if (seenKeys.has(dedupKey)) return;
+        if (oid) seenIds.add(oid);
+        seenKeys.add(dedupKey);
+        out.push(o);
+      });
+      return out;
+    }
+
     function saveState(pushRemote = true) {
+      state.orders = deduplicateOrdersList(state.orders);
       state.version = STATE_VERSION;
       state.updatedAt = Date.now();
       state.settings.lastSyncTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -943,7 +945,7 @@
       if (broadcastChannel) {
         try { broadcastChannel.postMessage({ type: 'STATE_UPDATE', payload: state }); } catch (err) {}
       }
-      if (pushRemote && state.settings.firebaseDbUrl && !state.settings.simulateOffline) {
+      if (pushRemote && state.settings.firebaseDbUrl && !state.settings.simulateOffline && !isPullingFirebase) {
         pushToFirebase(state).catch(() => {});
       }
       updateSyncIndicators();
@@ -977,7 +979,7 @@
 
     function computeMetricsForDate(targetDate) {
       const dKey = targetDate || getTodayLocalDateString();
-      const dayOrders = (state.orders || []).filter(o => (o.date || getTodayLocalDateString()) === dKey);
+      const dayOrders = deduplicateOrdersList((state.orders || []).filter(o => (o.date || getTodayLocalDateString()) === dKey));
       const dayExpenses = (state.expenses || []).filter(e => (e.date || getTodayLocalDateString()) === dKey);
       const dayPurchases = (state.purchases || []).filter(p => (p.date || getTodayLocalDateString()) === dKey);
 
@@ -1075,7 +1077,7 @@
 
     function printAllTodayBillsSummary() {
       const dKey = state.selectedDate || getTodayLocalDateString();
-      const dayOrders = (state.orders || []).filter(o => (o.date || getTodayLocalDateString()) === dKey);
+      const dayOrders = deduplicateOrdersList((state.orders || []).filter(o => (o.date || getTodayLocalDateString()) === dKey));
       if (dayOrders.length === 0) {
         showToast('No bills to print today');
         return;
@@ -1113,6 +1115,7 @@
           if (event.data && event.data.type === 'STATE_UPDATE' && event.data.payload) {
             if (event.data.payload.updatedAt > state.updatedAt) {
               state = { ...createInitialState(), ...event.data.payload, version: STATE_VERSION };
+              state.orders = deduplicateOrdersList(state.orders);
               if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
               renderAll();
@@ -1126,6 +1129,7 @@
           const incoming = JSON.parse(e.newValue);
           if (incoming && incoming.updatedAt > state.updatedAt) {
             state = { ...createInitialState(), ...incoming, version: STATE_VERSION };
+            state.orders = deduplicateOrdersList(state.orders);
             if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
             renderAll();
             if (!isPosSessionUnlocked) refreshAuthModalLive();
@@ -1133,10 +1137,10 @@
         }
       });
       setInterval(() => {
-        if (state.settings.firebaseDbUrl && !state.settings.simulateOffline) {
+        if (state.settings.firebaseDbUrl && !state.settings.simulateOffline && !_isSubmittingPosOrder) {
           pullFromFirebase().catch(() => {});
         }
-      }, 2000);
+      }, 3000);
     }
 
     function getFirebaseEndpoint() {
@@ -1147,13 +1151,19 @@
     }
 
     async function pushToFirebase(snapshot) {
+      if (isPushingFirebase) return;
       const url = getFirebaseEndpoint();
       if (!url) return;
-      await fetch(url, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(snapshot)
-      });
+      isPushingFirebase = true;
+      try {
+        await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(snapshot)
+        });
+      } finally {
+        isPushingFirebase = false;
+      }
     }
 
     function refreshAuthModalLive() {
@@ -1174,49 +1184,56 @@
     }
 
     async function pullFromFirebase() {
+      if (isPullingFirebase || isPushingFirebase || _isSubmittingPosOrder) return;
       const url = getFirebaseEndpoint();
       if (!url) return;
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) return;
-      const remote = await res.json();
-      if (remote && remote.updatedAt && remote.updatedAt > state.updatedAt) {
-        const keepCurrentSession = { ...state.authSession };
-        const keepActiveView = state.activeView;
-        const keepCart = [...state.cart];
-        const localTablesTs = Number(state.tablesUpdatedAt) || 0;
-        const remoteTablesTs = Number(remote.tablesUpdatedAt) || 0;
-        const resolvedTables = (Array.isArray(remote.tables) && remote.tables.length >= (Array.isArray(state.tables) ? state.tables.length : 0) && remoteTablesTs >= localTablesTs)
-          ? remote.tables
-          : ((Array.isArray(state.tables) && state.tables.length > 0) ? state.tables : (Array.isArray(remote.tables) ? remote.tables : []));
+      isPullingFirebase = true;
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (remote && remote.updatedAt && Number(remote.updatedAt) > Number(state.updatedAt)) {
+          const keepCurrentSession = { ...state.authSession };
+          const keepActiveView = state.activeView;
+          const keepCart = [...state.cart];
+          const localTablesTs = Number(state.tablesUpdatedAt) || 0;
+          const remoteTablesTs = Number(remote.tablesUpdatedAt) || 0;
+          const resolvedTables = (Array.isArray(remote.tables) && remote.tables.length >= (Array.isArray(state.tables) ? state.tables.length : 0) && remoteTablesTs >= localTablesTs)
+            ? remote.tables
+            : ((Array.isArray(state.tables) && state.tables.length > 0) ? state.tables : (Array.isArray(remote.tables) ? remote.tables : []));
 
-        state = {
-          ...createInitialState(),
-          ...remote,
-          version: STATE_VERSION,
-          tables: resolvedTables,
-          tablesUpdatedAt: Math.max(localTablesTs, remoteTablesTs),
-          menu: (Array.isArray(state.menu) && state.menu.length > 0) ? state.menu : (Array.isArray(remote.menu) ? remote.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m }))),
-          authSession: isPosSessionUnlocked ? keepCurrentSession : (remote.authSession || { role: 'Admin', userName: 'Admin', title: 'Owner' }),
-          activeView: isPosSessionUnlocked ? keepActiveView : 'dashboard',
-          cart: isPosSessionUnlocked && keepCart.length > 0 ? keepCart : (remote.cart || [])
-        };
-        if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
+          state = {
+            ...createInitialState(),
+            ...remote,
+            version: STATE_VERSION,
+            orders: deduplicateOrdersList(remote.orders || []),
+            tables: resolvedTables,
+            tablesUpdatedAt: Math.max(localTablesTs, remoteTablesTs),
+            menu: (Array.isArray(state.menu) && state.menu.length > 0) ? state.menu : (Array.isArray(remote.menu) ? remote.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m }))),
+            authSession: isPosSessionUnlocked ? keepCurrentSession : (remote.authSession || { role: 'Admin', userName: 'Admin', title: 'Owner' }),
+            activeView: isPosSessionUnlocked ? keepActiveView : 'dashboard',
+            cart: isPosSessionUnlocked && keepCart.length > 0 ? keepCart : (remote.cart || [])
+          };
+          if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
 
-        if (isPosSessionUnlocked && state.authSession.role === 'Staff') {
-          const activeMember = state.staff.find(s => s.name === state.authSession.userName);
-          if (!activeMember || activeMember.active === false) {
-            isPosSessionUnlocked = false;
-            applySessionGateState();
-            openAuthModal();
-            showToast('Admin updated access — please login again');
+          if (isPosSessionUnlocked && state.authSession.role === 'Staff') {
+            const activeMember = state.staff.find(s => s.name === state.authSession.userName);
+            if (!activeMember || activeMember.active === false) {
+              isPosSessionUnlocked = false;
+              applySessionGateState();
+              openAuthModal();
+              showToast('Admin updated access — please login again');
+            }
+          }
+
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          if (!isPosSessionUnlocked) {
+            refreshAuthModalLive();
           }
         }
-
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        renderAll();
-        if (!isPosSessionUnlocked) {
-          refreshAuthModalLive();
-        }
+      } finally {
+        isPullingFirebase = false;
       }
     }
 
@@ -1287,7 +1304,7 @@
       document.getElementById('page-title').textContent = currentNav ? currentNav.label : 'Dashboard';
       document.getElementById('brand-name-display').textContent = state.settings.cafeName || 'Rasoi Food Park';
       document.getElementById('brand-since-display').textContent = `Since ${state.settings.sinceYear || '2024'}`;
-      document.getElementById('header-date-input').value = state.selectedDate || '2026-11-28';
+      document.getElementById('header-date-input').value = state.selectedDate || getTodayLocalDateString();
       document.getElementById('header-branch-select').value = state.branch || 'Rasoi Food Park (Main)';
       const sess = state.authSession || { role: 'Admin', userName: 'Admin', title: 'Owner' };
       document.getElementById('header-user-name').textContent = sess.userName || 'Admin';
@@ -1349,7 +1366,7 @@
         const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
         const gst = Math.round((subtotal * (Number(state.settings.taxPercent) || 0)) / 100);
         state.tableOrders[state.posTableId] = {
-          orderId: prev.orderId || ('#' + (state.metrics.extraOrders + 1)),
+          orderId: prev.orderId || ('#' + (state.orders.length + 1)),
           customerName: state.posCustomerName,
           customerPhone: state.posCustomerPhone,
           paymentMethod: state.posPaymentMethod,
@@ -1732,7 +1749,7 @@
       const amt = Number(amount) || 0;
       if (amt <= 0) return;
       if (method === 'Cash') state.metrics.cashTotal = (Number(state.metrics.cashTotal) || 0) + amt;
-      else state.metrics.onlineTotal = (Number(state.metrics.onlineTotal) || 0) + amt;
+      else if (method === 'UPI' || method === 'Card') state.metrics.onlineTotal = (Number(state.metrics.onlineTotal) || 0) + amt;
     }
 
     function saveOrUpdateCustomerRecord(rawPhone, rawName, orderAmount) {
@@ -1796,40 +1813,44 @@
     let _lastOrderSubmitMeta = { fingerprint: '', at: 0 };
 
     function printCurrentCartKotOnly() {
+      if (isPrintingNow) return;
       if (!Array.isArray(state.cart) || state.cart.length === 0) {
         showToast('Add menu items first to print KOT token');
         return;
       }
-      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const gst = Math.round((subtotal * (Number(state.settings.taxPercent) || 0)) / 100);
-      const total = subtotal + gst;
-      const itemsText = state.cart.map(c => `${c.name} x${c.qty}`).join(', ');
-      const itemLines = state.cart.map(c => ({ name: c.name, qty: c.qty, rate: c.price, amount: c.price * c.qty }));
-      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const tableLabel = state.posOrderType === 'Dine In' ? state.posTableId : state.posOrderType;
-      const kotOrderObj = {
-        id: 'KOT-TOKEN',
-        type: state.posOrderType,
-        table: tableLabel,
-        items: itemsText,
-        itemLines,
-        subtotal,
-        gst,
-        amount: total,
-        status: 'Completed',
-        payment: state.posPaymentMethod || 'Cash',
-        time: timeNow,
-        date: state.selectedDate || getTodayLocalDateString()
-      };
-      const kotNo = recordKotPrint(kotOrderObj);
-      kotOrderObj._kotNo = kotNo;
-      saveState(true);
-      openPrintKotForOrder(kotOrderObj, kotNo);
-      showToast(`KOT Token ${kotNo} ready to print`);
-      if (btSession.connected || btSession.device) {
-        sendOrderToBluetoothSC588(kotOrderObj, 'KOT').catch(() => {});
-      } else {
-        setTimeout(() => { try { window.print(); } catch (e) {} }, 120);
+      isPrintingNow = true;
+      try {
+        const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+        const gst = Math.round((subtotal * (Number(state.settings.taxPercent) || 0)) / 100);
+        const total = subtotal + gst;
+        const itemsText = state.cart.map(c => `${c.name} x${c.qty}`).join(', ');
+        const itemLines = state.cart.map(c => ({ name: c.name, qty: c.qty, rate: c.price, amount: c.price * c.qty }));
+        const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const tableLabel = state.posOrderType === 'Dine In' ? state.posTableId : state.posOrderType;
+        const kotOrderObj = {
+          id: 'KOT-TOKEN',
+          type: state.posOrderType,
+          table: tableLabel,
+          items: itemsText,
+          itemLines,
+          subtotal,
+          gst,
+          amount: total,
+          status: 'Completed',
+          payment: state.posPaymentMethod || 'Cash',
+          time: timeNow,
+          date: state.selectedDate || getTodayLocalDateString()
+        };
+        const kotNo = recordKotPrint(kotOrderObj);
+        kotOrderObj._kotNo = kotNo;
+        saveState(true);
+        openPrintKotForOrder(kotOrderObj, kotNo);
+        showToast(`KOT Token ${kotNo} ready (1 copy)`);
+        if (btSession.connected && btSession.characteristic) {
+          sendOrderToBluetoothSC588(kotOrderObj, 'KOT').catch(() => {});
+        }
+      } finally {
+        setTimeout(() => { isPrintingNow = false; }, 800);
       }
     }
 
@@ -1846,7 +1867,8 @@
       const fingerprint = `Completed|${state.posOrderType}|${tableLabel}|${payMethod}|${total}|${itemsText}`;
       const nowMs = Date.now();
 
-      if (_lastOrderSubmitMeta.fingerprint === fingerprint && (nowMs - _lastOrderSubmitMeta.at) < 1500) {
+      if (_lastOrderSubmitMeta.fingerprint === fingerprint && (nowMs - _lastOrderSubmitMeta.at) < 2500) {
+        showToast('Single bill already created');
         return;
       }
 
@@ -1889,6 +1911,7 @@
         };
 
         state.orders.unshift(newOrder);
+        state.orders = deduplicateOrdersList(state.orders);
         state.metrics.extraSales += total;
         state.metrics.extraOrders = (Number(state.metrics.extraOrders) || 0) + 1;
         state.metrics.extraProfit += estProfit;
@@ -1919,13 +1942,13 @@
         renderAll();
 
         if (opts && opts.skipPrintPreview) {
-          showToast(`Bill ${orderId} saved (${formatINR(total)} • ${payMethod})${stockNote}`);
+          showToast(`1 Bill ${orderId} saved (${formatINR(total)} • ${payMethod})${stockNote}`);
         } else {
-          showToast(`Bill ${orderId} settled (${formatINR(total)})${stockNote}`);
+          showToast(`1 Bill ${orderId} settled (${formatINR(total)})${stockNote}`);
           openPrintBillForOrder(newOrder);
         }
       } finally {
-        _isSubmittingPosOrder = false;
+        setTimeout(() => { _isSubmittingPosOrder = false; }, 600);
       }
     }
 
@@ -2358,7 +2381,7 @@
         return dt === refDate;
       };
 
-      const orders = (state.orders || []).filter(o => matchPeriod(o.date));
+      const orders = deduplicateOrdersList((state.orders || []).filter(o => matchPeriod(o.date)));
       const expenses = (state.expenses || []).filter(e => matchPeriod(e.date));
       const purchases = (state.purchases || []).filter(p => matchPeriod(p.date));
 
@@ -2469,7 +2492,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `RASOI_FOOD_PARK_CUSTOMERS_${state.selectedDate || '2026-11-28'}.csv`;
+      a.download = `RASOI_FOOD_PARK_CUSTOMERS_${state.selectedDate || getTodayLocalDateString()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Customer mobile list exported');
@@ -2569,7 +2592,7 @@
                 <label class="inline-flex items-center gap-1"><input id="init-perm-inv" type="checkbox" checked class="accent-amber-400" /> Stock</label>
                 <label class="inline-flex items-center gap-1"><input id="init-perm-att" type="checkbox" checked class="accent-amber-400" /> Attendance</label>
                 <label class="inline-flex items-center gap-1"><input id="init-perm-sal" type="checkbox" checked class="accent-amber-400" /> Advance/Salary</label>
-                <label class="inline-flex items-center gap-1"><input id="init-perm-rep" type="checkbox" class="accent-amber-400" /> Reports</label>
+                <label class="inline-flex items-center gap-1"><input id="init-perm-rep" type="checkbox" checked class="accent-amber-400" /> Reports</label>
               </div>
             </div>
           ` : ''}
@@ -2861,7 +2884,7 @@
 
     function renderSettingsView() {
       const admin = isAdminRole();
-      const bt = state.settings.btPrinter || { model: 'SC588', deviceNameFilter: 'SC588', currencyPrefix: 'Rs.', autoConnect: true, feedLines: 3, copies: 1 };
+      const bt = state.settings.btPrinter || { model: 'SC588', deviceNameFilter: 'SC588', currencyPrefix: 'Rs.', autoConnect: false, feedLines: 3, copies: 1 };
       return `
         <div class="card-surface p-4 sm:p-6 space-y-5 max-w-4xl">
           <div><h2 class="text-base sm:text-lg font-bold text-white">Settings</h2><p class="text-xs text-slate-400">Restaurant profile, receipt header info, 80mm Wi-Fi/LAN &amp; BT printer, and passwords.</p></div>
@@ -3049,12 +3072,12 @@
     }
 
     function openBluetoothPrinterModal() {
-      const bt = state.settings.btPrinter || { model: 'SC588', deviceNameFilter: 'SC588', currencyPrefix: 'Rs.', autoConnect: true, feedLines: 3, copies: 1 };
+      const bt = state.settings.btPrinter || { model: 'SC588', deviceNameFilter: 'SC588', currencyPrefix: 'Rs.', autoConnect: false, feedLines: 3, copies: 1 };
       document.getElementById('bt-device-filter').value = bt.deviceNameFilter || 'SC588';
       document.getElementById('bt-currency-mode').value = bt.currencyPrefix || 'Rs.';
-      document.getElementById('bt-auto-connect').value = String(bt.autoConnect !== false);
+      document.getElementById('bt-auto-connect').value = String(bt.autoConnect === true);
       document.getElementById('bt-feed-lines').value = bt.feedLines || 3;
-      document.getElementById('bt-copies').value = bt.copies || 1;
+      document.getElementById('bt-copies').value = 1;
       syncBluetoothModalLabels();
       document.getElementById('bt-printer-modal').classList.remove('hidden');
     }
@@ -3078,9 +3101,9 @@
         currencyPrefix: document.getElementById('bt-currency-mode').value || 'Rs.',
         autoConnect: document.getElementById('bt-auto-connect').value === 'true',
         feedLines: Math.max(1, Math.min(8, Number(document.getElementById('bt-feed-lines').value) || 3)),
-        copies: Math.max(1, Math.min(3, Number(document.getElementById('bt-copies').value) || 1))
+        copies: 1
       };
-      saveState(true); syncBluetoothModalLabels(); showToast('Printer settings saved');
+      saveState(true); syncBluetoothModalLabels(); showToast('Printer settings saved (1 copy)');
     }
 
     async function ensureBluetoothConnected() {
@@ -3245,47 +3268,55 @@
     }
 
     async function sendOrderToBluetoothSC588(order, mode = 'BILL') {
-      if (!btSession.connected || !btSession.characteristic) await ensureBluetoothConnected();
       if (!btSession.connected || !btSession.characteristic) return false;
       const bytes = buildEscPosReceiptBytes(order, mode);
-      const copies = (state.settings.btPrinter && state.settings.btPrinter.copies) || 1;
       const chunkSize = 180;
-      for (let c = 0; c < copies; c++) {
-        for (let i = 0; i < bytes.length; i += chunkSize) {
-          const chunk = bytes.slice(i, i + chunkSize);
-          if (btSession.characteristic.writeWithoutResponse) await btSession.characteristic.writeWithoutResponse(chunk);
-          else await btSession.characteristic.writeValue(chunk);
-        }
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const chunk = bytes.slice(i, i + chunkSize);
+        if (btSession.characteristic.writeWithoutResponse) await btSession.characteristic.writeWithoutResponse(chunk);
+        else await btSession.characteristic.writeValue(chunk);
       }
       return true;
     }
 
     async function sendTestPrintToSC588() {
-      const sampleOrder = lastPrintedOrder || state.orders[0] || {
-        id: '#TEST',
-        type: 'Dine In',
-        table: 'T1',
-        payment: 'Cash',
-        items: 'Chicken Biryani x1',
-        itemLines: [{ name: 'Chicken Biryani', qty: 1, rate: 170, amount: 170 }],
-        subtotal: 170,
-        gst: 0,
-        amount: 170,
-        time: 'Now',
-        date: state.selectedDate
-      };
-      const sent = await sendOrderToBluetoothSC588(sampleOrder, activePrintMode);
-      if (sent) showToast(`Test receipt sent to ${btSession.deviceName || 'Printer'}`);
-      else { openPrintBillForOrder(sampleOrder); showToast('Opened 80mm receipt preview'); }
+      if (isPrintingNow) return;
+      isPrintingNow = true;
+      try {
+        const sampleOrder = lastPrintedOrder || state.orders[0] || {
+          id: '#TEST',
+          type: 'Dine In',
+          table: 'T1',
+          payment: 'Cash',
+          items: 'Chicken Biryani x1',
+          itemLines: [{ name: 'Chicken Biryani', qty: 1, rate: 170, amount: 170 }],
+          subtotal: 170,
+          gst: 0,
+          amount: 170,
+          time: 'Now',
+          date: state.selectedDate
+        };
+        const sent = await sendOrderToBluetoothSC588(sampleOrder, activePrintMode);
+        if (sent) showToast(`1 Test receipt sent to ${btSession.deviceName || 'Printer'}`);
+        else { openPrintBillForOrder(sampleOrder); showToast('Opened 80mm receipt preview (1 copy)'); }
+      } finally {
+        setTimeout(() => { isPrintingNow = false; }, 700);
+      }
     }
 
     async function printActiveReceiptViaBluetoothOrBrowser() {
-      const targetOrder = lastPrintedOrder || state.orders[0];
-      if (targetOrder) {
-        const ok = await sendOrderToBluetoothSC588(targetOrder, activePrintMode);
-        if (ok) { showToast(`Printed ${activePrintMode === 'KOT' ? (targetOrder._kotNo || 'KOT') : targetOrder.id}`); return; }
+      if (isPrintingNow) return;
+      isPrintingNow = true;
+      try {
+        const targetOrder = lastPrintedOrder || state.orders[0];
+        if (targetOrder && btSession.connected && btSession.characteristic) {
+          const ok = await sendOrderToBluetoothSC588(targetOrder, activePrintMode);
+          if (ok) { showToast(`Printed 1 copy of ${activePrintMode === 'KOT' ? (targetOrder._kotNo || 'KOT') : targetOrder.id}`); return; }
+        }
+        window.print();
+      } finally {
+        setTimeout(() => { isPrintingNow = false; }, 900);
       }
-      window.print();
     }
 
     function openPrintKotForOrder(order, kotNo) {
@@ -3322,7 +3353,6 @@
       `;
 
       document.getElementById('print-modal').classList.remove('hidden');
-      if (btSession.connected || btSession.device) sendOrderToBluetoothSC588(lastPrintedOrder, 'KOT').catch(() => {});
     }
 
     function openPrintBillForOrderById(orderId) { const ord = state.orders.find(o => o.id === orderId) || state.orders[0]; if (ord) openPrintBillForOrder(ord); }
@@ -3395,7 +3425,6 @@
       `;
 
       document.getElementById('print-modal').classList.remove('hidden');
-      if (btSession.connected || btSession.device) sendOrderToBluetoothSC588(order, 'BILL').catch(() => {});
     }
 
     function closePrintModal() { document.getElementById('print-modal').classList.add('hidden'); }
@@ -3407,7 +3436,7 @@
 
     function openSyncModal() {
       document.getElementById('sync-station-label').value = state.settings.stationName || 'PC + Laptop + 2 Tabs';
-      document.getElementById('sync-firebase-url').value = state.settings.firebaseDbUrl || '';
+      document.getElementById('sync-firebase-url').value = state.settings.firebaseDbUrl || 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app';
       document.getElementById('sync-room-key').value = state.settings.firebaseRoom || 'RasoiFoodPark2026';
       document.getElementById('sync-offline-toggle').checked = !!state.settings.simulateOffline;
       document.getElementById('sync-modal').classList.remove('hidden');
@@ -3444,6 +3473,7 @@
         try {
           const imported = JSON.parse(e.target.result);
           state = { ...createInitialState(), ...imported, version: STATE_VERSION, updatedAt: Date.now() };
+          state.orders = deduplicateOrdersList(state.orders);
           if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
           saveState(true); closeSyncModal(); renderAll(); showToast('Backup restored across devices');
         } catch (err) { showToast('Invalid JSON backup file'); }
@@ -3455,7 +3485,7 @@
       document.addEventListener('keydown', (e) => {
         if (!isPosSessionUnlocked) return;
         if (e.key === 'F2') { e.preventDefault(); quickStartOrder('Dine In'); }
-        else if (e.key === 'F8') { e.preventDefault(); if (state.orders[0]) openPrintBillForOrder(state.orders[0]); }
+        else if (e.key === 'F8') { e.preventDefault(); if (state.orders[0] && !isPrintingNow) openPrintBillForOrder(state.orders[0]); }
         else if (e.key === 'Escape') { closePrintModal(); closeSyncModal(); closeBluetoothPrinterModal(); closeAuthModal(); closeBillDeleteModal(); toggleMobileSidebar(false); }
       });
     }
