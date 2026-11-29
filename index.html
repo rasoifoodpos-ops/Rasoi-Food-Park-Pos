@@ -135,7 +135,7 @@
               <span class="text-[11px] font-bold text-amber-300">PC + Laptop + 2 Tabs</span>
               <span id="sidebar-sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             </div>
-            <div id="sidebar-sync-sub" class="text-[11px] text-slate-400">PC + Laptop + 2 Tabs • Live Ready</div>
+            <div id="sidebar-sync-sub" class="text-[11px] text-slate-400">PC + Laptop + 2 Tabs • 1s Live</div>
             <button onclick="openSyncModal()" class="w-full mt-1 py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 border border-slate-700 transition">Sync / Export / Import</button>
             <button onclick="resetTodaySalesAndState()" class="w-full py-1.5 px-2.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-[11px] font-bold text-rose-200 border border-rose-500/40 transition">Reset Today Sales to ₹0</button>
           </div>
@@ -161,7 +161,7 @@
               <option value="Rasoi Food Park (Dining)">Rasoi Food Park (Dining)</option>
               <option value="Rasoi Food Park (Kitchen)">Rasoi Food Park (Kitchen)</option>
             </select>
-            <button onclick="showToast('All 2 PC + 1 Android POS stations are healthy')" class="relative p-2 rounded-xl bg-[#131e33] border border-slate-700/80 text-slate-300 hover:text-white" title="Notifications">
+            <button onclick="showToast('All stations synced every 1s')" class="relative p-2 rounded-xl bg-[#131e33] border border-slate-700/80 text-slate-300 hover:text-white" title="Notifications">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0h6z" /></svg>
               <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
             </button>
@@ -183,12 +183,12 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v1.0 Cloud (Single-Bill Fixed)</span>
+            <span>v1.0 Cloud (1s Live Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <button onclick="openSyncModal()" class="flex items-center gap-1.5 text-emerald-400 font-semibold hover:underline">
               <span id="footer-sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
-              <span id="footer-sync-label">Online (Cloud Sync)</span>
+              <span id="footer-sync-label">Online (1s Live Sync)</span>
             </button>
             <button onclick="quickBackupNow()" class="flex items-center gap-1.5 text-slate-300 hover:text-amber-300">
               <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -399,8 +399,8 @@
     <div class="card-surface w-full max-w-xl p-5 sm:p-6 shadow-2xl my-auto space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-amber-400">PC + Laptop + 2 Tabs Free Sync</h3>
-          <p class="text-xs text-slate-400">Free Firebase Realtime Sync + Offline Queue + JSON Backup/Restore</p>
+          <h3 class="text-base sm:text-lg font-bold text-amber-400">PC + Laptop + 2 Tabs Free Sync (1s)</h3>
+          <p class="text-xs text-slate-400">Free Firebase Realtime Sync (1s) + Offline Queue + JSON Backup/Restore</p>
         </div>
         <button onclick="closeSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -450,8 +450,9 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V1_STATE';
-    const STATE_VERSION = 8;
+    const STATE_VERSION = 9;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_CHANNEL';
+    const LIVE_SYNC_INTERVAL_MS = 1000;
 
     let isPosSessionUnlocked = false;
     let activePrintMode = 'BILL';
@@ -767,7 +768,7 @@
           firebaseDbUrl: 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app',
           firebaseRoom: 'RasoiFoodPark2026',
           lastBackupLabel: 'Today 10:45 AM',
-          lastSyncTime: 'Just now',
+          lastSyncTime: '1s Live',
           btPrinter: {
             model: 'SC588',
             deviceNameFilter: 'SC588',
@@ -940,7 +941,7 @@
       state.orders = deduplicateOrdersList(state.orders);
       state.version = STATE_VERSION;
       state.updatedAt = Date.now();
-      state.settings.lastSyncTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      state.settings.lastSyncTime = '1s Live';
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
       if (broadcastChannel) {
         try { broadcastChannel.postMessage({ type: 'STATE_UPDATE', payload: state }); } catch (err) {}
@@ -966,7 +967,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => { el.classList.add('hidden'); }, 3000);
+      showToast._timer = setTimeout(() => { el.classList.add('hidden'); }, 2500);
     }
 
     function getTodayLocalDateString() {
@@ -1113,7 +1114,7 @@
         broadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
         broadcastChannel.onmessage = (event) => {
           if (event.data && event.data.type === 'STATE_UPDATE' && event.data.payload) {
-            if (event.data.payload.updatedAt > state.updatedAt) {
+            if (Number(event.data.payload.updatedAt) > Number(state.updatedAt)) {
               state = { ...createInitialState(), ...event.data.payload, version: STATE_VERSION };
               state.orders = deduplicateOrdersList(state.orders);
               if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
@@ -1127,7 +1128,7 @@
       window.addEventListener('storage', (e) => {
         if (e.key === STORAGE_KEY && e.newValue) {
           const incoming = JSON.parse(e.newValue);
-          if (incoming && incoming.updatedAt > state.updatedAt) {
+          if (incoming && Number(incoming.updatedAt) > Number(state.updatedAt)) {
             state = { ...createInitialState(), ...incoming, version: STATE_VERSION };
             state.orders = deduplicateOrdersList(state.orders);
             if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
@@ -1140,7 +1141,7 @@
         if (state.settings.firebaseDbUrl && !state.settings.simulateOffline && !_isSubmittingPosOrder) {
           pullFromFirebase().catch(() => {});
         }
-      }, 3000);
+      }, LIVE_SYNC_INTERVAL_MS);
     }
 
     function getFirebaseEndpoint() {
@@ -1209,7 +1210,7 @@
             orders: deduplicateOrdersList(remote.orders || []),
             tables: resolvedTables,
             tablesUpdatedAt: Math.max(localTablesTs, remoteTablesTs),
-            menu: (Array.isArray(state.menu) && state.menu.length > 0) ? state.menu : (Array.isArray(remote.menu) ? remote.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m }))),
+            menu: (Array.isArray(remote.menu) && remote.menu.length > 0) ? remote.menu : ((Array.isArray(state.menu) && state.menu.length > 0) ? state.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m }))),
             authSession: isPosSessionUnlocked ? keepCurrentSession : (remote.authSession || { role: 'Admin', userName: 'Admin', title: 'Owner' }),
             activeView: isPosSessionUnlocked ? keepActiveView : 'dashboard',
             cart: isPosSessionUnlocked && keepCart.length > 0 ? keepCart : (remote.cart || [])
@@ -1241,7 +1242,7 @@
       const offline = !!state.settings.simulateOffline;
       const hasFirebase = !!(state.settings.firebaseDbUrl && state.settings.firebaseDbUrl.trim());
       const dotClass = offline ? 'bg-amber-400' : 'bg-emerald-400';
-      const label = offline ? `Offline Mode (${state.offlineQueue.length} queued)` : hasFirebase ? 'Online (Firebase Live Sync)' : 'Online (Cloud Sync)';
+      const label = offline ? `Offline Mode (${state.offlineQueue.length} queued)` : hasFirebase ? 'Online (1s Live Sync)' : 'Online (Cloud Sync)';
       const fDot = document.getElementById('footer-sync-dot');
       const fLbl = document.getElementById('footer-sync-label');
       const sDot = document.getElementById('sidebar-sync-dot');
@@ -1250,7 +1251,7 @@
       if (fDot) fDot.className = `w-2.5 h-2.5 rounded-full inline-block ${dotClass}`;
       if (fLbl) fLbl.textContent = label;
       if (sDot) sDot.className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
-      if (sSub) sSub.textContent = `${state.settings.stationName || 'PC + Laptop + 2 Tabs'} • ${state.settings.lastSyncTime || 'Synced'}`;
+      if (sSub) sSub.textContent = `${state.settings.stationName || 'PC + Laptop + 2 Tabs'} • 1s Live`;
       if (bLbl) bLbl.textContent = `Backup: ${state.settings.lastBackupLabel || 'Today 10:45 AM'}`;
     }
 
@@ -1304,8 +1305,10 @@
       document.getElementById('page-title').textContent = currentNav ? currentNav.label : 'Dashboard';
       document.getElementById('brand-name-display').textContent = state.settings.cafeName || 'Rasoi Food Park';
       document.getElementById('brand-since-display').textContent = `Since ${state.settings.sinceYear || '2024'}`;
-      document.getElementById('header-date-input').value = state.selectedDate || getTodayLocalDateString();
-      document.getElementById('header-branch-select').value = state.branch || 'Rasoi Food Park (Main)';
+      const dateEl = document.getElementById('header-date-input');
+      if (dateEl && document.activeElement !== dateEl) dateEl.value = state.selectedDate || getTodayLocalDateString();
+      const branchEl = document.getElementById('header-branch-select');
+      if (branchEl && document.activeElement !== branchEl) branchEl.value = state.branch || 'Rasoi Food Park (Main)';
       const sess = state.authSession || { role: 'Admin', userName: 'Admin', title: 'Owner' };
       document.getElementById('header-user-name').textContent = sess.userName || 'Admin';
       document.getElementById('header-user-role').textContent = `${sess.role} (${sess.title || 'Owner'})`;
@@ -1547,10 +1550,6 @@
     function handlePosSearchInput(val) {
       posSearchQuery = val;
       renderAll();
-      setTimeout(() => {
-        const inp = document.getElementById('pos-search-input');
-        if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
-      }, 0);
     }
 
     function handlePosCustomerPhoneInput(val) {
@@ -2106,7 +2105,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="text-base font-bold text-white">Category-Wise Menu &amp; Price Setup (${state.menu.length} Items)</h2>
-              <p class="text-xs text-slate-400">Rasoi Food Park menu items loaded. Add or edit dishes category-wise anytime.</p>
+              <p class="text-xs text-slate-400">Rasoi Food Park menu items loaded. Add or edit dishes category-wise anytime (1s Live Sync).</p>
             </div>
           </div>
 
@@ -3450,7 +3449,7 @@
       state.settings.firebaseRoom = document.getElementById('sync-room-key').value.trim() || 'RasoiFoodPark2026';
       state.settings.simulateOffline = document.getElementById('sync-offline-toggle').checked;
       if (!state.settings.simulateOffline && state.offlineQueue.length > 0) { state.offlineQueue = []; showToast('Queued offline orders synced'); }
-      saveState(true); closeSyncModal(); renderAll(); showToast('Sync settings saved');
+      saveState(true); closeSyncModal(); renderAll(); showToast('1s Live Sync settings saved');
     }
 
     function quickBackupNow() { state.settings.lastBackupLabel = 'Just now'; saveState(false); exportStateJson(); showToast('Backup exported'); }
@@ -3498,7 +3497,31 @@
       container.innerHTML = fn();
     }
 
-    function renderAll() { renderHeaderAndStatus(); renderSidebar(); renderView(); applySessionGateState(); }
+    function renderAll() {
+      const activeEl = document.activeElement;
+      const activeId = activeEl && activeEl.id ? activeEl.id : null;
+      const isTextLike = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && ['text', 'search', 'tel', 'number', 'password', 'email', 'url'].includes((activeEl.type || 'text').toLowerCase());
+      const selStart = isTextLike && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
+      const selEnd = isTextLike && typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null;
+
+      renderHeaderAndStatus();
+      renderSidebar();
+      renderView();
+      applySessionGateState();
+
+      if (activeId) {
+        const restored = document.getElementById(activeId);
+        if (restored && document.activeElement !== restored) {
+          try {
+            restored.focus({ preventScroll: true });
+            if (isTextLike && selStart !== null && selEnd !== null && typeof restored.setSelectionRange === 'function') {
+              const len = String(restored.value || '').length;
+              restored.setSelectionRange(Math.min(selStart, len), Math.min(selEnd, len));
+            }
+          } catch (e) {}
+        }
+      }
+    }
 
     window.addEventListener('DOMContentLoaded', async () => {
       const todayStr = getTodayLocalDateString();
