@@ -74,18 +74,18 @@
       overflow: hidden;
       border-radius: 12px;
       border: 1px solid rgba(71, 85, 105, 0.5);
-      min-height: 98px;
+      min-height: 92px;
+      background: linear-gradient(145deg, #16233b 0%, #0c1424 100%);
       transition: transform 0.16s ease, border-color 0.16s ease;
     }
     .cat-card:hover { transform: translateY(-2px); border-color: #fbbf24; }
-    .cat-card img { width: 100%; height: 98px; object-fit: cover; display: block; filter: brightness(0.72); }
     .cat-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(8, 13, 24, 0.1) 25%, rgba(8, 13, 24, 0.92) 100%);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(8, 13, 24, 0.92) 100%);
       display: flex;
       align-items: flex-end;
-      padding: 8px;
+      padding: 10px;
     }
     body.pos-locked #pos-app-root { filter: blur(8px); pointer-events: none; user-select: none; }
     @media print {
@@ -183,7 +183,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v1.0 Final (Auto 1s Sync)</span>
+            <span>v1.0 Clean (Auto 1s Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -441,7 +441,7 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V1_STATE';
-    const STATE_VERSION = 11;
+    const STATE_VERSION = 12;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_CHANNEL';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const DEFAULT_FIREBASE_DB_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -457,25 +457,25 @@
     let lastLocalMutationAt = 0;
 
     const CATEGORIES = [
-      { id: 'Indian Gravy Non Veg', label: 'Indian Gravy Non Veg', img: 'https://placehold.co/320x180/1e293b/34d399?text=Indian+Gravy+Non+Veg' },
-      { id: 'Veg', label: 'Veg', img: 'https://placehold.co/320x180/1e293b/22c55e?text=Veg' },
-      { id: 'Rice Roti', label: 'Rice Roti', img: 'https://placehold.co/320x180/1e293b/38bdf8?text=Rice+Roti' },
-      { id: 'Chinese Non Veg', label: 'Chinese Non Veg', img: 'https://placehold.co/320x180/1e293b/f59e0b?text=Chinese+Non+Veg' },
-      { id: 'Chinese Rice & Noodles', label: 'Chinese Rice & Noodles', img: 'https://placehold.co/320x180/1e293b/60a5fa?text=Chinese+Rice+%26+Noodles' },
-      { id: 'Chinese Veg', label: 'Chinese Veg', img: 'https://placehold.co/320x180/1e293b/4ade80?text=Chinese+Veg' },
-      { id: 'Dal', label: 'Dal', img: 'https://placehold.co/320x180/1e293b/fbbf24?text=Dal' },
-      { id: 'Egg', label: 'Egg', img: 'https://placehold.co/320x180/1e293b/f97316?text=Egg' },
-      { id: 'Biryani', label: 'Biryani', img: 'https://placehold.co/320x180/1e293b/eab308?text=Biryani' },
-      { id: 'Salad Raita', label: 'Salad Raita', img: 'https://placehold.co/320x180/1e293b/2dd4bf?text=Salad+Raita' },
-      { id: 'Dessert', label: 'Dessert', img: 'https://placehold.co/320x180/1e293b/f472b6?text=Dessert' },
-      { id: 'Beverage', label: 'Beverage', img: 'https://placehold.co/320x180/1e293b/a78bfa?text=Beverage' },
-      { id: 'Pasta', label: 'Pasta', img: 'https://placehold.co/320x180/1e293b/fb923c?text=Pasta' },
-      { id: 'Pizza', label: 'Pizza', img: 'https://placehold.co/320x180/1e293b/ef4444?text=Pizza' },
-      { id: 'Sandwich & Burger', label: 'Sandwich & Burger', img: 'https://placehold.co/320x180/1e293b/38bdf8?text=Sandwich+%26+Burger' },
-      { id: 'Soup', label: 'Soup', img: 'https://placehold.co/320x180/1e293b/fb7185?text=Soup' },
-      { id: 'Evening Snacks', label: 'Evening Snacks', img: 'https://placehold.co/320x180/1e293b/f59e0b?text=Evening+Snacks' },
-      { id: 'Tandoor Starters Non Veg', label: 'Tandoor Starters Non Veg', img: 'https://placehold.co/320x180/1e293b/dc2626?text=Tandoor+Starters+Non+Veg' },
-      { id: 'Tandoor Starters Veg', label: 'Tandoor Starters Veg', img: 'https://placehold.co/320x180/1e293b/10b981?text=Tandoor+Starters+Veg' }
+      { id: 'Indian Gravy Non Veg', label: 'Indian Gravy Non Veg', accent: 'from-emerald-950/80 to-slate-950' },
+      { id: 'Veg', label: 'Veg', accent: 'from-green-950/80 to-slate-950' },
+      { id: 'Rice Roti', label: 'Rice Roti', accent: 'from-sky-950/80 to-slate-950' },
+      { id: 'Chinese Non Veg', label: 'Chinese Non Veg', accent: 'from-amber-950/80 to-slate-950' },
+      { id: 'Chinese Rice & Noodles', label: 'Chinese Rice & Noodles', accent: 'from-blue-950/80 to-slate-950' },
+      { id: 'Chinese Veg', label: 'Chinese Veg', accent: 'from-lime-950/80 to-slate-950' },
+      { id: 'Dal', label: 'Dal', accent: 'from-yellow-950/80 to-slate-950' },
+      { id: 'Egg', label: 'Egg', accent: 'from-orange-950/80 to-slate-950' },
+      { id: 'Biryani', label: 'Biryani', accent: 'from-amber-950/80 to-slate-950' },
+      { id: 'Salad Raita', label: 'Salad Raita', accent: 'from-teal-950/80 to-slate-950' },
+      { id: 'Dessert', label: 'Dessert', accent: 'from-pink-950/80 to-slate-950' },
+      { id: 'Beverage', label: 'Beverage', accent: 'from-purple-950/80 to-slate-950' },
+      { id: 'Pasta', label: 'Pasta', accent: 'from-orange-950/80 to-slate-950' },
+      { id: 'Pizza', label: 'Pizza', accent: 'from-red-950/80 to-slate-950' },
+      { id: 'Sandwich & Burger', label: 'Sandwich & Burger', accent: 'from-cyan-950/80 to-slate-950' },
+      { id: 'Soup', label: 'Soup', accent: 'from-rose-950/80 to-slate-950' },
+      { id: 'Evening Snacks', label: 'Evening Snacks', accent: 'from-amber-950/80 to-slate-950' },
+      { id: 'Tandoor Starters Non Veg', label: 'Tandoor Starters Non Veg', accent: 'from-red-950/80 to-slate-950' },
+      { id: 'Tandoor Starters Veg', label: 'Tandoor Starters Veg', accent: 'from-emerald-950/80 to-slate-950' }
     ];
 
     const DEFAULT_MS_CAFE_MENU = [
@@ -1048,7 +1048,7 @@
       state.customCategories.push({
         id: catName,
         label: catName,
-        img: `https://placehold.co/320x180/1e293b/fbbf24?text=${encodeURIComponent(catName)}`
+        accent: 'from-amber-950/80 to-slate-950'
       });
       if (inp) inp.value = '';
       saveState(true);
@@ -1537,7 +1537,7 @@
             <button onclick="navigateTo('menu')" class="text-xs font-semibold text-slate-300 hover:text-amber-400">View All →</button>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
-            ${getAllCategories().map(cat => `<button onclick="openCategoryInPos('${cat.id}')" class="cat-card text-left group"><img src="${cat.img}" alt="${cat.label}" onerror="this.onerror=null;this.src='https://placehold.co/320x180/1e293b/fbbf24?text=Rasoi+Food+Park';" /><div class="cat-overlay"><span class="text-xs font-bold text-white leading-tight group-hover:text-amber-300">${cat.label}</span></div></button>`).join('')}
+            ${getAllCategories().map(cat => `<button onclick="openCategoryInPos('${cat.id}')" class="cat-card bg-gradient-to-br ${cat.accent || 'from-slate-800 to-slate-950'} text-left group"><div class="cat-overlay"><span class="text-xs font-bold text-white leading-tight group-hover:text-amber-300">${cat.label}</span></div></button>`).join('')}
           </div>
         </section>
       `;
