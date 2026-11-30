@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasoi Food Park POS | v2.0 Live</title>
+  <title>Rasoi Food Park POS | v2.1 Final</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -88,7 +88,7 @@
     body.pos-locked #pos-app-root { filter: blur(8px); pointer-events: none; user-select: none; }
     @media print {
       body * { visibility: hidden !important; }
-      #print-modal, #print-modal * { visibility: visible !important; }
+      #print-modal, #print-modal *, #view-container, #view-container * { visibility: visible !important; }
       #print-modal {
         position: fixed !important;
         inset: 0 !important;
@@ -134,8 +134,18 @@
               <span id="sidebar-sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             </div>
             <div id="sidebar-sync-sub" class="text-[11px] text-slate-400">Connected • 1s Live</div>
-            <button onclick="exportStateJson()" class="w-full mt-1 py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 border border-slate-700 transition">Export Backup JSON</button>
-            <button onclick="resetTodaySalesAndState()" class="w-full py-1.5 px-2.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-[11px] font-bold text-rose-200 border border-rose-500/40 transition">Reset Today Sales to ₹0</button>
+            <div class="grid grid-cols-2 gap-1.5 mt-1">
+              <button type="button" onclick="exportStateJson()" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-amber-300 border border-slate-700 transition">Export JSON</button>
+              <label class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-sky-300 border border-slate-700 transition text-center cursor-pointer">
+                Import JSON
+                <input type="file" accept=".json" onchange="importStateJson(event)" class="hidden" />
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="downloadReportExcelCsv()" class="py-1.5 px-2 rounded-lg bg-emerald-950/70 hover:bg-emerald-900 text-[10px] font-bold text-emerald-300 border border-emerald-500/40 transition">Export Excel</button>
+              <button type="button" onclick="downloadReportPdf()" class="py-1.5 px-2 rounded-lg bg-purple-950/70 hover:bg-purple-900 text-[10px] font-bold text-purple-200 border border-purple-500/40 transition">Export PDF</button>
+            </div>
+            <button type="button" onclick="resetTodaySalesAndState()" class="w-full py-1.5 px-2.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-[11px] font-bold text-rose-200 border border-rose-500/40 transition">Reset Today Sales to ₹0</button>
           </div>
         </div>
       </aside>
@@ -150,8 +160,8 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            <div class="flex items-center gap-1.5 bg-[#131e33] border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs">
-              <span class="text-slate-400 hidden sm:inline">Today,</span>
+            <div class="flex items-center gap-1.5 bg-[#131e33] border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs" title="View any date's records (Billing always uses Today's date)">
+              <span id="header-date-badge" class="text-amber-300 font-bold hidden sm:inline">View Date:</span>
               <input id="header-date-input" type="date" onchange="handleDateChange(this.value)" class="bg-transparent text-slate-100 font-semibold focus:outline-none text-xs" />
             </div>
             <select id="header-branch-select" onchange="handleBranchChange(this.value)" class="bg-[#131e33] border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none">
@@ -177,7 +187,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v2.0 Cloud (1s Live Sync)</span>
+            <span>v2.1 Final (Today-Only Billing + 1s Auto Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -937,7 +947,7 @@
       const dKey = state.selectedDate || getTodayLocalDateString();
       const dayOrders = deduplicateOrdersList((state.orders || []).filter(o => (o.date || getTodayLocalDateString()) === dKey));
       if (dayOrders.length === 0) {
-        showToast('No bills to print today');
+        showToast('No bills to print on selected date');
         return;
       }
       const totalAmt = dayOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0);
@@ -982,6 +992,8 @@
         }
       });
       setInterval(() => {
+        const currentToday = getTodayLocalDateString();
+        if (!state.selectedDate) state.selectedDate = currentToday;
         if (!_isSubmittingPosOrder && !hasDirtyLocalChanges) {
           pullFromFirebase().catch(() => {});
         }
@@ -991,6 +1003,7 @@
     function applyRemoteStateObject(remote) {
       const keepCurrentSession = { ...state.authSession };
       const keepActiveView = state.activeView;
+      const keepSelectedDate = state.selectedDate || getTodayLocalDateString();
       const keepCart = [...state.cart];
       const localTablesTs = Number(state.tablesUpdatedAt) || 0;
       const remoteTablesTs = Number(remote.tablesUpdatedAt) || 0;
@@ -1006,6 +1019,7 @@
         ...remote,
         version: STATE_VERSION,
         revision: nextRev,
+        selectedDate: keepSelectedDate,
         orders: nextOrders,
         tables: resolvedTables,
         tablesUpdatedAt: Math.max(localTablesTs, remoteTablesTs),
@@ -1159,8 +1173,17 @@
       document.getElementById('page-title').textContent = currentNav ? currentNav.label : 'Dashboard';
       document.getElementById('brand-name-display').textContent = state.settings.cafeName || 'Rasoi Food Park';
       document.getElementById('brand-since-display').textContent = `Since ${state.settings.sinceYear || '2024'}`;
+      const todayStr = getTodayLocalDateString();
+      const viewDate = state.selectedDate || todayStr;
       const dateEl = document.getElementById('header-date-input');
-      if (dateEl && document.activeElement !== dateEl) dateEl.value = state.selectedDate || getTodayLocalDateString();
+      if (dateEl && document.activeElement !== dateEl) dateEl.value = viewDate;
+      const badgeEl = document.getElementById('header-date-badge');
+      if (badgeEl) {
+        badgeEl.textContent = viewDate === todayStr ? 'Today:' : 'Viewing:';
+        badgeEl.className = viewDate === todayStr
+          ? 'text-emerald-300 font-bold hidden sm:inline'
+          : 'text-amber-300 font-bold hidden sm:inline';
+      }
       const branchEl = document.getElementById('header-branch-select');
       if (branchEl && document.activeElement !== branchEl) branchEl.value = state.branch || 'Rasoi Food Park (Main)';
       const sess = state.authSession || { role: 'Admin', userName: 'Admin', title: 'Owner' };
@@ -1180,12 +1203,25 @@
       renderAll();
     }
 
-    function handleDateChange(val) { state.selectedDate = val; saveState(true); renderAll(); showToast(`Date set to ${val}`); }
+    function handleDateChange(val) {
+      const todayStr = getTodayLocalDateString();
+      state.selectedDate = val || todayStr;
+      saveState(false);
+      renderAll();
+      if (state.selectedDate !== todayStr) {
+        showToast(`Viewing ${state.selectedDate} (Billing always uses Today: ${todayStr})`);
+      } else {
+        showToast(`Viewing Today (${todayStr})`);
+      }
+    }
+
     function handleBranchChange(val) { state.branch = val; saveState(true); showToast(`Switched to ${val}`); }
     function setChartRange(range) { state.chartRange = range; saveState(false); renderAll(); }
 
     function handleDashboardTableClick(tableId) {
       if (!canAccessView('pos')) { showToast('POS access not allowed for this staff account'); return; }
+      const todayStr = getTodayLocalDateString();
+      state.selectedDate = todayStr;
       state.posOrderType = 'Dine In';
       loadTableOrderIntoPos(tableId);
       state.activeView = 'pos';
@@ -1245,6 +1281,8 @@
 
     function quickStartOrder(orderType) {
       if (!canAccessView('pos')) { showToast('POS access not allowed for this staff account'); return; }
+      const todayStr = getTodayLocalDateString();
+      state.selectedDate = todayStr;
       state.posOrderType = orderType;
       if (orderType === 'Dine In') loadTableOrderIntoPos(state.posTableId || 'T1');
       state.activeView = 'pos';
@@ -1293,13 +1331,17 @@
 
     function renderDashboardView() {
       const m = getComputedMetrics();
-      const recent = state.orders.slice(0, 5);
+      const todayStr = getTodayLocalDateString();
+      const viewDate = state.selectedDate || todayStr;
+      const isToday = viewDate === todayStr;
+      const dayOrders = deduplicateOrdersList((state.orders || []).filter(o => (o.date || todayStr) === viewDate));
+      const recent = dayOrders.slice(0, 5);
       return `
         <section class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
           <div class="kpi-emerald rounded-2xl p-3.5 flex flex-col justify-between min-h-[96px]">
             <div class="flex items-center justify-between text-xs font-semibold text-emerald-100/90"><span>Total Sales</span><span class="w-6 h-6 rounded-lg bg-emerald-400/20 flex items-center justify-center font-extrabold text-emerald-300">₹</span></div>
             <div class="text-xl sm:text-2xl font-extrabold text-white mt-1">${formatINR(m.totalSales)}</div>
-            <div class="text-[11px] font-bold text-emerald-300">Today's Sales</div>
+            <div class="text-[11px] font-bold text-emerald-300">${isToday ? "Today's Sales" : `Sales (${viewDate})`}</div>
           </div>
           <div class="kpi-blue rounded-2xl p-3.5 flex flex-col justify-between min-h-[96px]">
             <div class="flex items-center justify-between text-xs font-semibold text-blue-100/90"><span>Cash Payment</span><span class="w-6 h-6 rounded-lg bg-blue-400/20 flex items-center justify-center text-blue-200 font-bold">₹</span></div>
@@ -1320,7 +1362,7 @@
           <button onclick="printAllTodayBillsSummary()" class="kpi-mint rounded-2xl p-3.5 flex flex-col justify-between min-h-[96px] text-left hover:brightness-110 transition">
             <div class="flex items-center justify-between w-full text-xs font-semibold text-emerald-100/90"><span>Total Bill Print</span><span class="w-6 h-6 rounded-lg bg-emerald-400/20 flex items-center justify-center text-emerald-300 font-bold">PR</span></div>
             <div class="text-xl sm:text-2xl font-extrabold text-white mt-1">${m.totalBillPrints}</div>
-            <div class="text-[11px] text-emerald-300">Print All Bills (${formatINR(m.totalSales)})</div>
+            <div class="text-[11px] text-emerald-300">Print Bills (${formatINR(m.totalSales)})</div>
           </button>
         </section>
 
@@ -1365,11 +1407,11 @@
 
           <div class="xl:col-span-6 card-surface p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
-              <h2 class="text-base font-bold text-white">Recent Orders</h2>
+              <h2 class="text-base font-bold text-white">Recent Orders (${viewDate})</h2>
               <button onclick="navigateTo('orders')" class="text-xs font-semibold text-amber-400 hover:underline">All Orders →</button>
             </div>
             <div class="overflow-x-auto">
-              ${recent.length === 0 ? `<div class="py-8 text-center text-xs text-slate-400">No orders today yet. Tap <strong>New Order</strong> to create a bill.</div>` : `
+              ${recent.length === 0 ? `<div class="py-8 text-center text-xs text-slate-400">No orders on ${viewDate}. Tap <strong>New Order</strong> to create a bill for Today (${todayStr}).</div>` : `
                 <table class="w-full text-left text-xs">
                   <thead><tr class="border-b border-slate-800 text-slate-400"><th class="py-2 pr-2">#</th><th class="py-2 px-2">Type</th><th class="py-2 px-2">Pay</th><th class="py-2 px-2">Amount</th><th class="py-2 pl-2 text-right">Status</th></tr></thead>
                   <tbody class="divide-y divide-slate-800/70">
@@ -1395,6 +1437,7 @@
 
     function openCategoryInPos(catId) {
       if (!canAccessView('pos')) { showToast('POS access not allowed'); return; }
+      state.selectedDate = getTodayLocalDateString();
       state.selectedCategory = catId;
       state.activeView = 'pos';
       saveState(false);
@@ -1422,6 +1465,7 @@
     }
 
     function renderPosView() {
+      const todayStr = getTodayLocalDateString();
       const q = (posSearchQuery || '').trim().toLowerCase();
       const filteredMenu = state.menu.filter(item => {
         if (!item.available) return false;
@@ -1440,7 +1484,10 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-7 card-surface p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-base font-bold text-white">Menu Items (${filteredMenu.length})</h2>
+              <div>
+                <h2 class="text-base font-bold text-white">Menu Items (${filteredMenu.length})</h2>
+                <p class="text-[11px] text-emerald-300 font-semibold">Billing Date Locked: Today (${todayStr}) — Previous date billing disabled</p>
+              </div>
               <input
                 id="pos-search-input"
                 type="text"
@@ -1477,7 +1524,7 @@
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
-                  <h2 class="text-base font-bold text-white">Current Order</h2>
+                  <h2 class="text-base font-bold text-white">Current Order (${todayStr})</h2>
                   ${activeTableOrder ? `<div class="text-[11px] text-rose-300 font-semibold">${state.posTableId} Loaded • Occupied (${activeTableOrder.orderId || 'Active'})</div>` : ''}
                 </div>
                 <div class="flex items-center gap-2">
@@ -1591,7 +1638,7 @@
       state.kotPrintStats.totalPrints = (state.kotPrintStats.totalPrints || 0) + 1;
       const kotNo = 'KOT-' + String(state.kotPrintStats.totalPrints).padStart(3, '0');
       const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      state.kotPrintStats.history.unshift({ kotNo, orderId: order.id, table: order.table || '-', items: order.items, time: timeNow, date: order.date || state.selectedDate || getTodayLocalDateString() });
+      state.kotPrintStats.history.unshift({ kotNo, orderId: order.id, table: order.table || '-', items: order.items, time: timeNow, date: order.date || getTodayLocalDateString() });
       if (state.kotPrintStats.history.length > 50) state.kotPrintStats.history = state.kotPrintStats.history.slice(0, 50);
       const ordObj = state.orders.find(o => o.id === order.id);
       if (ordObj) ordObj.kotPrintCount = (ordObj.kotPrintCount || 0) + 1;
@@ -1610,7 +1657,7 @@
       const name = (rawName || '').trim();
       if (!phone && !name) return;
       const normPhone = phone.replace(/\s+/g, '');
-      const todayStr = state.selectedDate || new Date().toISOString().slice(0, 10);
+      const todayStr = getTodayLocalDateString();
       let existing = null;
       if (normPhone) {
         existing = state.customers.find(c => (c.phone || '').replace(/\s+/g, '') === normPhone);
@@ -1673,6 +1720,7 @@
       }
       isPrintingNow = true;
       try {
+        const billDate = getTodayLocalDateString();
         const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
         const gst = Math.round((subtotal * (Number(state.settings.taxPercent) || 0)) / 100);
         const total = subtotal + gst;
@@ -1692,7 +1740,7 @@
           status: 'Completed',
           payment: state.posPaymentMethod || 'Cash',
           time: timeNow,
-          date: state.selectedDate || getTodayLocalDateString()
+          date: billDate
         };
         const kotNo = recordKotPrint(kotOrderObj);
         kotOrderObj._kotNo = kotNo;
@@ -1708,13 +1756,16 @@
       if (_isSubmittingPosOrder) return;
       if (!Array.isArray(state.cart) || state.cart.length === 0) { showToast('Add items to cart first'); return; }
 
+      const billDate = getTodayLocalDateString();
+      state.selectedDate = billDate;
+
       const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
       const gst = Math.round((subtotal * (Number(state.settings.taxPercent) || 0)) / 100);
       const total = subtotal + gst;
       const tableLabel = state.posOrderType === 'Dine In' ? state.posTableId : '-';
       const payMethod = state.posPaymentMethod || 'Cash';
       const itemsText = state.cart.map(c => `${c.name} x${c.qty}`).join(', ');
-      const fingerprint = `Completed|${state.posOrderType}|${tableLabel}|${payMethod}|${total}|${itemsText}`;
+      const fingerprint = `Completed|${billDate}|${state.posOrderType}|${tableLabel}|${payMethod}|${total}|${itemsText}`;
       const nowMs = Date.now();
 
       if (_lastOrderSubmitMeta.fingerprint === fingerprint && (nowMs - _lastOrderSubmitMeta.at) < 2500) {
@@ -1756,7 +1807,7 @@
           customerName: custName,
           customerPhone: custPhone,
           time: timeNow,
-          date: state.selectedDate || getTodayLocalDateString(),
+          date: billDate,
           kotPrintCount: 0
         };
 
@@ -1790,9 +1841,9 @@
         renderAll();
 
         if (opts && opts.skipPrintPreview) {
-          showToast(`1 Bill ${orderId} saved (${formatINR(total)} • ${payMethod})${stockNote}`);
+          showToast(`1 Bill ${orderId} saved for ${billDate} (${formatINR(total)} • ${payMethod})${stockNote}`);
         } else {
-          showToast(`1 Bill ${orderId} settled (${formatINR(total)})${stockNote}`);
+          showToast(`1 Bill ${orderId} settled for ${billDate} (${formatINR(total)})${stockNote}`);
           openPrintBillForOrder(newOrder);
         }
       } finally {
@@ -1858,19 +1909,28 @@
 
     function renderOrdersView() {
       const admin = isAdminRole();
+      const todayStr = getTodayLocalDateString();
+      const viewDate = state.selectedDate || todayStr;
+      const filteredOrders = deduplicateOrdersList((state.orders || []).filter(o => (o.date || todayStr) === viewDate));
       return `
         <div class="space-y-4">
           <div class="card-surface p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div><h2 class="text-base font-bold text-white">All Orders (${state.orders.length})</h2><p class="text-xs text-slate-400">${admin ? 'Admin Active: Delete bills cleanly without logs.' : 'Staff Mode: Admin password required to delete bills.'}</p></div>
-              <button onclick="quickStartOrder('Dine In')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">+ New Order</button>
+              <div>
+                <h2 class="text-base font-bold text-white">Orders on ${viewDate} (${filteredOrders.length})</h2>
+                <p class="text-xs text-slate-400">View any date above; new bills always post on Today (${todayStr}).</p>
+              </div>
+              <div class="flex items-center gap-2">
+                ${viewDate !== todayStr ? `<button onclick="handleDateChange('${todayStr}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 border border-slate-700">Back to Today</button>` : ''}
+                <button onclick="quickStartOrder('Dine In')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">+ New Order</button>
+              </div>
             </div>
             <div class="overflow-x-auto">
-              ${state.orders.length === 0 ? `<div class="py-8 text-center text-xs text-slate-400">No orders recorded yet.</div>` : `
+              ${filteredOrders.length === 0 ? `<div class="py-8 text-center text-xs text-slate-400">No orders found on ${viewDate}.</div>` : `
                 <table class="w-full text-left text-xs">
-                  <thead><tr class="border-b border-slate-800 text-slate-400"><th class="py-2 pr-3">Order #</th><th class="py-2 px-3">Type</th><th class="py-2 px-3">Customer</th><th class="py-2 px-3">Pay</th><th class="py-2 px-3">Items</th><th class="py-2 px-3">Time</th><th class="py-2 px-3">Amount</th><th class="py-2 px-3">Status</th><th class="py-2 pl-3 text-right">Actions</th></tr></thead>
+                  <thead><tr class="border-b border-slate-800 text-slate-400"><th class="py-2 pr-3">Order #</th><th class="py-2 px-3">Date</th><th class="py-2 px-3">Type</th><th class="py-2 px-3">Customer</th><th class="py-2 px-3">Pay</th><th class="py-2 px-3">Items</th><th class="py-2 px-3">Time</th><th class="py-2 px-3">Amount</th><th class="py-2 px-3">Status</th><th class="py-2 pl-3 text-right">Actions</th></tr></thead>
                   <tbody class="divide-y divide-slate-800/70">
-                    ${state.orders.map(o => `<tr class="hover:bg-slate-800/40"><td class="py-2.5 pr-3 font-bold text-amber-300">${o.id}</td><td class="py-2.5 px-3">${o.type} ${o.table !== '-' ? '(' + o.table + ')' : ''}</td><td class="py-2.5 px-3 text-slate-300">${o.customerPhone ? o.customerPhone : (o.customerName || '-')}</td><td class="py-2.5 px-3 text-slate-200 font-semibold">${o.payment || '-'}</td><td class="py-2.5 px-3 text-slate-300 max-w-xs truncate">${o.items}</td><td class="py-2.5 px-3 text-slate-400">${o.time}</td><td class="py-2.5 px-3 font-bold text-white">${formatINR(o.amount)}</td><td class="py-2.5 px-3"><button onclick="cycleOrderStatus('${o.id}')" class="px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-semibold">${o.status}</button></td><td class="py-2.5 pl-3 text-right whitespace-nowrap space-x-1"><button onclick="reprintKotByOrderId('${o.id}')" class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 font-semibold">KOT</button><button onclick="openPrintBillForOrderById('${o.id}')" class="px-2.5 py-1 rounded bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 font-semibold">Bill</button><button onclick="requestDeleteBill('${o.id}')" class="px-2.5 py-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 font-semibold">Delete</button></td></tr>`).join('')}
+                    ${filteredOrders.map(o => `<tr class="hover:bg-slate-800/40"><td class="py-2.5 pr-3 font-bold text-amber-300">${o.id}</td><td class="py-2.5 px-3 text-slate-300">${o.date || todayStr}</td><td class="py-2.5 px-3">${o.type} ${o.table !== '-' ? '(' + o.table + ')' : ''}</td><td class="py-2.5 px-3 text-slate-300">${o.customerPhone ? o.customerPhone : (o.customerName || '-')}</td><td class="py-2.5 px-3 text-slate-200 font-semibold">${o.payment || '-'}</td><td class="py-2.5 px-3 text-slate-300 max-w-xs truncate">${o.items}</td><td class="py-2.5 px-3 text-slate-400">${o.time}</td><td class="py-2.5 px-3 font-bold text-white">${formatINR(o.amount)}</td><td class="py-2.5 px-3"><button onclick="cycleOrderStatus('${o.id}')" class="px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-semibold">${o.status}</button></td><td class="py-2.5 pl-3 text-right whitespace-nowrap space-x-1"><button onclick="reprintKotByOrderId('${o.id}')" class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 font-semibold">KOT</button><button onclick="openPrintBillForOrderById('${o.id}')" class="px-2.5 py-1 rounded bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 font-semibold">Bill</button><button onclick="requestDeleteBill('${o.id}')" class="px-2.5 py-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 font-semibold">Delete</button></td></tr>`).join('')}
                   </tbody>
                 </table>
               `}
@@ -2161,7 +2221,7 @@
       const item = document.getElementById('pur-item').value.trim();
       const amount = Number(document.getElementById('pur-amt').value);
       if (!vendor || !item || !amount) { showToast('Fill vendor, item, and amount'); return; }
-      state.purchases.unshift({ id: 'PUR-' + (900 + state.purchases.length + 1), vendor, item, amount, date: state.selectedDate });
+      state.purchases.unshift({ id: 'PUR-' + (900 + state.purchases.length + 1), vendor, item, amount, date: getTodayLocalDateString() });
       saveState(true); renderAll(); showToast('Purchase saved');
     }
 
@@ -2189,7 +2249,7 @@
       const note = document.getElementById('exp-note').value.trim() || 'Daily Expense';
       const amount = Number(document.getElementById('exp-amt').value);
       if (!amount || amount <= 0) { showToast('Enter valid expense amount'); return; }
-      state.expenses.unshift({ id: 'EXP-' + (500 + state.expenses.length + 1), category, note, amount, date: state.selectedDate });
+      state.expenses.unshift({ id: 'EXP-' + (500 + state.expenses.length + 1), category, note, amount, date: getTodayLocalDateString() });
       state.metrics.extraProfit -= amount;
       saveState(true); renderAll(); showToast('Expense logged');
     }
@@ -2200,24 +2260,27 @@
 
     function setReportPeriodFilter(period) {
       reportPeriodFilter = period;
+      if (period === 'Daily') {
+        state.selectedDate = getTodayLocalDateString();
+      }
+      renderAll();
+    }
+
+    function handleCustomizeDateInput(val) {
+      if (!val) return;
+      reportPeriodFilter = 'Customize Date';
+      state.selectedDate = val;
+      saveState(false);
       renderAll();
     }
 
     function getFilteredReportData() {
-      const refDate = state.selectedDate || getTodayLocalDateString();
-      const refMonth = refDate.slice(0, 7);
-      const refYear = refDate.slice(0, 4);
+      const todayStr = getTodayLocalDateString();
+      const targetDate = reportPeriodFilter === 'Daily' ? todayStr : (state.selectedDate || todayStr);
 
-      const matchPeriod = (dStr) => {
-        const dt = dStr || getTodayLocalDateString();
-        if (reportPeriodFilter === 'Monthly') return dt.startsWith(refMonth);
-        if (reportPeriodFilter === 'Yearly') return dt.startsWith(refYear);
-        return dt === refDate;
-      };
-
-      const orders = deduplicateOrdersList((state.orders || []).filter(o => matchPeriod(o.date)));
-      const expenses = (state.expenses || []).filter(e => matchPeriod(e.date));
-      const purchases = (state.purchases || []).filter(p => matchPeriod(p.date));
+      const orders = deduplicateOrdersList((state.orders || []).filter(o => (o.date || todayStr) === targetDate));
+      const expenses = (state.expenses || []).filter(e => (e.date || todayStr) === targetDate);
+      const purchases = (state.purchases || []).filter(p => (p.date || todayStr) === targetDate);
 
       let totalSales = 0, cashTotal = 0, onlineTotal = 0, estProfit = 0;
       orders.forEach(o => {
@@ -2232,13 +2295,11 @@
       const purSum = purchases.reduce((s, p) => s + (Number(p.amount) || 0), 0);
       const netProfit = estProfit - expSum;
 
-      const scopeLabel = reportPeriodFilter === 'Monthly'
-        ? `Monthly (${refMonth})`
-        : reportPeriodFilter === 'Yearly'
-          ? `Yearly (${refYear})`
-          : `Daily (${refDate})`;
+      const scopeLabel = reportPeriodFilter === 'Customize Date'
+        ? `Customize Date (${targetDate})`
+        : `Daily (${targetDate})`;
 
-      return { orders, totalSales, cashTotal, onlineTotal, expSum, purSum, netProfit, scopeLabel };
+      return { orders, targetDate, totalSales, cashTotal, onlineTotal, expSum, purSum, netProfit, scopeLabel };
     }
 
     function downloadReportExcelCsv() {
@@ -2256,40 +2317,43 @@
         ['Net Profit', rep.netProfit],
         [],
         ['Date', 'Order #', 'Type', 'Table', 'Customer', 'Phone', 'Payment', 'Items', 'Time', 'Amount', 'Status'],
-        ...rep.orders.map(o => [o.date || '', o.id, o.type, o.table, o.customerName || '', o.customerPhone || '', o.payment, o.items, o.time, o.amount, o.status])
+        ...rep.orders.map(o => [o.date || rep.targetDate, o.id, o.type, o.table, o.customerName || '', o.customerPhone || '', o.payment, o.items, o.time, o.amount, o.status])
       ];
       const csvContent = rows.map(r => r.map(csvEscape).join(',')).join('\n');
       const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `RASOI_FOOD_PARK_${reportPeriodFilter.toUpperCase()}_REPORT_${state.selectedDate || getTodayLocalDateString()}.csv`;
+      a.download = `RASOI_FOOD_PARK_REPORT_${rep.targetDate}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`${reportPeriodFilter} Excel report (.csv) downloaded`);
+      showToast(`Excel report (.csv) downloaded for ${rep.targetDate}`);
     }
 
     function downloadReportPdf() { window.print(); }
 
     function renderReportsView() {
       const rep = getFilteredReportData();
+      const todayStr = getTodayLocalDateString();
       return `
         <div class="card-surface p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-bold text-white">Sales, Payment &amp; Profit Reports (${rep.scopeLabel})</h2>
-              <p class="text-xs text-slate-400">Switch Daily / Monthly / Yearly and download report in Excel (.csv) or PDF format.</p>
+              <p class="text-xs text-slate-400">View previous or any customized date's full breakdown (Billing is locked to Today: ${todayStr}).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <div class="inline-flex rounded-xl bg-[#090f1c] p-1 border border-slate-700 text-xs">
-                ${['Daily', 'Monthly', 'Yearly'].map(p => `<button onclick="setReportPeriodFilter('${p}')" class="px-3 py-1 rounded-lg font-bold transition ${reportPeriodFilter === p ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'}">${p}</button>`).join('')}
+              <div class="inline-flex rounded-xl bg-[#090f1c] p-1 border border-slate-700 text-xs items-center gap-1">
+                <button type="button" onclick="setReportPeriodFilter('Daily')" class="px-3 py-1 rounded-lg font-bold transition ${reportPeriodFilter === 'Daily' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'}">Daily</button>
+                <button type="button" onclick="setReportPeriodFilter('Customize Date')" class="px-3 py-1 rounded-lg font-bold transition ${reportPeriodFilter === 'Customize Date' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'}">Customize Date</button>
+                <input id="report-custom-date-input" type="date" value="${rep.targetDate}" onchange="handleCustomizeDateInput(this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-amber-300 font-semibold focus:outline-none" />
               </div>
-              <button onclick="downloadReportExcelCsv()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Download Excel</button>
-              <button onclick="downloadReportPdf()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Download PDF</button>
+              <button type="button" onclick="downloadReportExcelCsv()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Download Excel</button>
+              <button type="button" onclick="downloadReportPdf()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Download PDF</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-            <div class="card-elevated p-3.5"><div class="text-slate-400">Gross Sales (${reportPeriodFilter})</div><div class="text-xl font-extrabold text-emerald-400 mt-1">${formatINR(rep.totalSales)}</div></div>
+            <div class="card-elevated p-3.5"><div class="text-slate-400">Gross Sales (${rep.targetDate})</div><div class="text-xl font-extrabold text-emerald-400 mt-1">${formatINR(rep.totalSales)}</div></div>
             <div class="card-elevated p-3.5"><div class="text-slate-400">Total Cash</div><div class="text-xl font-extrabold text-sky-300 mt-1">${formatINR(rep.cashTotal)}</div></div>
             <div class="card-elevated p-3.5"><div class="text-slate-400">Total Online (UPI/Card)</div><div class="text-xl font-extrabold text-amber-300 mt-1">${formatINR(rep.onlineTotal)}</div></div>
             <div class="card-elevated p-3.5"><div class="text-slate-400">Purchases + Expenses</div><div class="text-xl font-extrabold text-rose-400 mt-1">${formatINR(rep.purSum + rep.expSum)}</div></div>
@@ -2326,7 +2390,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `RASOI_FOOD_PARK_CUSTOMERS_${state.selectedDate || getTodayLocalDateString()}.csv`;
+      a.download = `RASOI_FOOD_PARK_CUSTOMERS_${getTodayLocalDateString()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Customer mobile list exported');
@@ -2631,7 +2695,7 @@
       if (!staffName || !amount || amount <= 0) { showToast('Enter staff name and valid advance amount'); return; }
       const member = state.staff.find(s => s.name === staffName || s.id === staffName);
       if (member) member.advanceTaken = (Number(member.advanceTaken) || 0) + amount;
-      state.advanceHistory.unshift({ id: 'ADV-' + (100 + state.advanceHistory.length + 1), staffId: member ? member.id : 'CUSTOM', staffName: member ? member.name : staffName, amount, note, date: state.selectedDate || getTodayLocalDateString() });
+      state.advanceHistory.unshift({ id: 'ADV-' + (100 + state.advanceHistory.length + 1), staffId: member ? member.id : 'CUSTOM', staffName: member ? member.name : staffName, amount, note, date: getTodayLocalDateString() });
       saveState(true); renderAll(); showToast(`Added ${formatINR(amount)} advance for ${member ? member.name : staffName}`);
     }
 
@@ -2720,7 +2784,7 @@
       const admin = isAdminRole();
       return `
         <div class="card-surface p-4 sm:p-6 space-y-5 max-w-4xl">
-          <div><h2 class="text-base sm:text-lg font-bold text-white">Settings</h2><p class="text-xs text-slate-400">Restaurant profile, receipt header info, 80mm Wi-Fi/LAN printer, and passwords.</p></div>
+          <div><h2 class="text-base sm:text-lg font-bold text-white">Settings &amp; Export / Import</h2><p class="text-xs text-slate-400">Restaurant profile, receipt header info, JSON/Excel/PDF export-import, and passwords.</p></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div><label class="text-slate-400 block mb-1">Restaurant Name</label><input id="set-cafe-name" type="text" value="${state.settings.cafeName}" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">Receipt Phone / Contact (Optional)</label><input id="set-cafe-phone" type="text" value="${state.settings.phone || ''}" placeholder="e.g. +91 98300 XXXXX" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
@@ -2729,6 +2793,20 @@
             <div><label class="text-slate-400 block mb-1">Tax / GST (%)</label><input id="set-tax" type="number" value="${state.settings.taxPercent}" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">Thermal Printer Width</label><select id="set-paper" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white"><option value="80mm" ${state.settings.paperWidth === '80mm' ? 'selected' : ''}>3-inch (80mm) Wi-Fi / LAN Thermal Receipt</option><option value="58mm" ${state.settings.paperWidth === '58mm' ? 'selected' : ''}>58mm Thermal Receipt</option></select></div>
           </div>
+
+          <div class="card-elevated p-4 space-y-3 text-xs">
+            <div class="font-bold text-amber-400 text-sm">Export &amp; Import (JSON / Excel / PDF)</div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="exportStateJson()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold text-amber-300">Export JSON</button>
+              <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold text-sky-300 cursor-pointer">
+                Import JSON
+                <input type="file" accept=".json" onchange="importStateJson(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="downloadReportExcelCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">Export Excel (.csv)</button>
+              <button type="button" onclick="downloadReportPdf()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">Export PDF</button>
+            </div>
+          </div>
+
           <div class="card-elevated p-4 space-y-3 text-xs">
             <div class="flex items-center justify-between"><div class="font-bold text-amber-400 text-sm">Admin &amp; Default Staff Passwords</div>${!admin ? `<button onclick="openAuthModal()" class="text-amber-300 underline font-semibold">Login as Admin to Edit</button>` : ''}</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2981,7 +3059,7 @@
         </div>
 
         <div class="text-[10px] space-y-0.5 border-b border-dashed border-slate-400 pb-1.5 mb-2">
-          <div class="flex justify-between"><span>Bill: <strong>${order.id}</strong></span><span>Date: ${order.date || state.selectedDate}</span></div>
+          <div class="flex justify-between"><span>Bill: <strong>${order.id}</strong></span><span>Date: ${order.date || getTodayLocalDateString()}</span></div>
           <div class="flex justify-between"><span>Time: ${order.time}</span><span>${order.table !== '-' ? 'Table: <strong>' + order.table + '</strong>' : order.type}</span></div>
           <div class="flex justify-between"><span>Type: ${order.type}</span><span>Pay: <strong>${order.payment || 'Cash'}</strong></span></div>
           ${(order.customerName || order.customerPhone) ? `<div>Guest: <strong>${order.customerName || 'Walk-in'}</strong> ${order.customerPhone ? '(' + order.customerPhone + ')' : ''}</div>` : ''}
@@ -3038,9 +3116,27 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `RASOI_FOOD_PARK_POS_BACKUP_${state.selectedDate || getTodayLocalDateString()}.json`;
+      a.download = `RASOI_FOOD_PARK_POS_BACKUP_${getTodayLocalDateString()}.json`;
       a.click();
       URL.revokeObjectURL(url);
+      showToast('JSON backup exported');
+    }
+
+    function importStateJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          const nextRev = (Number(state.revision) || 0) + 1;
+          state = { ...createInitialState(), ...imported, version: STATE_VERSION, revision: nextRev };
+          state.orders = deduplicateOrdersList(state.orders);
+          if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
+          saveState(true); renderAll(); showToast('Backup imported & synced');
+        } catch (err) { showToast('Invalid JSON backup file'); }
+      };
+      reader.readAsText(file);
     }
 
     function registerShortcuts() {
@@ -3097,10 +3193,8 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       const todayStr = getTodayLocalDateString();
-      if (state.selectedDate !== todayStr) {
-        state.selectedDate = todayStr;
-        saveState(false);
-      }
+      state.selectedDate = todayStr;
+      saveState(false);
       lastSyncedSignature = computeStateSignature(state);
       initSyncChannel();
       registerShortcuts();
