@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasoi Food Park POS | v2.2 Final</title>
+  <title>Rasoi Food Park POS | v2.3 Final</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -187,7 +187,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v2.2 Final (Today-Only Billing + 1s Auto Sync)</span>
+            <span>v2.3 Final (Today-Only Billing + 1s Auto Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -326,7 +326,7 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V2_STATE';
-    const STATE_VERSION = 22;
+    const STATE_VERSION = 23;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_V2';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const FIREBASE_ROOM_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app/pos_rooms/RasoiFoodPark2026_v2.json';
@@ -668,7 +668,8 @@
       const ordSum = o.map(x => `${x.id}:${x.amount}:${x.status}`).join('|');
       const menuSum = m.map(x => `${x.id}:${x.name}:${x.price}`).join('|');
       const tblSum = t.map(x => `${x.id}:${x.status}:${x.amount}`).join('|');
-      return `${rev}::${ordSum}::${menuSum}::${tblSum}::${s.length}::${c.length}`;
+      const stfSum = s.map(x => `${x.id}:${x.active}:${x.canPos}:${x.canKot}:${x.canInventory}:${x.canAttendance}:${x.canSalary}:${x.canReports}:${x.monthlySalary}`).join('|');
+      return `${rev}::${ordSum}::${menuSum}::${tblSum}::${stfSum}::${c.length}`;
     }
 
     function normalizeStaffRecord(s) {
@@ -750,7 +751,7 @@
       } else {
         document.body.classList.remove('pos-locked');
         if (closeBtn) closeBtn.classList.remove('hidden');
-        if (cancelBtn) closeBtn.classList.remove('hidden');
+        if (cancelBtn) cancelBtn.classList.remove('hidden');
       }
     }
 
@@ -1604,9 +1605,9 @@
               <div class="flex justify-between text-slate-300"><span>GST (${state.settings.taxPercent || 0}%)</span><span>${formatINR(gst)}</span></div>
               <div class="flex justify-between text-base font-extrabold text-amber-400"><span>Grand Total</span><span>${formatINR(grandTotal)}</span></div>
               <div class="flex flex-wrap gap-2 pt-1">
-                <button type="button" onclick="printCurrentCartKotOnly()" class="flex-1 min-w-[95px] py-2.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs text-center">Print KOT</button>
-                <button type="button" onclick="submitPosOrder('Completed', { skipPrintPreview: true })" class="flex-1 min-w-[95px] py-2.5 px-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs text-center">Save Bill</button>
-                <button type="button" onclick="submitPosOrder('Completed')" class="flex-1 min-w-[125px] py-2.5 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs text-center">Settle &amp; Print (F8)</button>
+                <button type="button" onclick="printCurrentCartKotOnly()" class="flex-1 min-w-[95px] py-2.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs text-center cursor-pointer">Print KOT</button>
+                <button type="button" onclick="submitPosOrder('Completed', { skipPrintPreview: true })" class="flex-1 min-w-[95px] py-2.5 px-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs text-center cursor-pointer">Save Bill</button>
+                <button type="button" onclick="submitPosOrder('Completed')" class="flex-1 min-w-[125px] py-2.5 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs text-center cursor-pointer">Settle &amp; Print (F8)</button>
               </div>
             </div>
           </div>
@@ -1731,43 +1732,38 @@
     let _lastOrderSubmitMeta = { fingerprint: '', at: 0 };
 
     function printCurrentCartKotOnly() {
-      if (isPrintingNow) return;
       if (!Array.isArray(state.cart) || state.cart.length === 0) {
         showToast('Add menu items first to print KOT token');
         return;
       }
-      isPrintingNow = true;
-      try {
-        const billDate = getTodayLocalDateString();
-        const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-        const gst = Math.round((subtotal * (Number(state.settings.taxPercent) || 0)) / 100);
-        const total = subtotal + gst;
-        const itemsText = state.cart.map(c => `${c.name} x${c.qty}`).join(', ');
-        const itemLines = state.cart.map(c => ({ name: c.name, qty: c.qty, rate: c.price, amount: c.price * c.qty }));
-        const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const tableLabel = state.posOrderType === 'Dine In' ? state.posTableId : state.posOrderType;
-        const kotOrderObj = {
-          id: 'KOT-TOKEN',
-          type: state.posOrderType,
-          table: tableLabel,
-          items: itemsText,
-          itemLines,
-          subtotal,
-          gst,
-          amount: total,
-          status: 'Completed',
-          payment: state.posPaymentMethod || 'Cash',
-          time: timeNow,
-          date: billDate
-        };
-        const kotNo = recordKotPrint(kotOrderObj);
-        kotOrderObj._kotNo = kotNo;
-        saveState(true);
-        openPrintKotForOrder(kotOrderObj, kotNo);
-        showToast(`KOT Token ${kotNo} ready`);
-      } finally {
-        setTimeout(() => { isPrintingNow = false; }, 800);
-      }
+      const billDate = getTodayLocalDateString();
+      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const gst = Math.round((subtotal * (Number(state.settings.taxPercent) || 0)) / 100);
+      const total = subtotal + gst;
+      const itemsText = state.cart.map(c => `${c.name} x${c.qty}`).join(', ');
+      const itemLines = state.cart.map(c => ({ name: c.name, qty: c.qty, rate: c.price, amount: c.price * c.qty }));
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const tableLabel = state.posOrderType === 'Dine In' ? state.posTableId : state.posOrderType;
+      const kotOrderObj = {
+        id: 'KOT-TOKEN',
+        type: state.posOrderType,
+        table: tableLabel,
+        items: itemsText,
+        itemLines,
+        subtotal,
+        gst,
+        amount: total,
+        status: 'Completed',
+        payment: state.posPaymentMethod || 'Cash',
+        time: timeNow,
+        date: billDate
+      };
+      const kotNo = recordKotPrint(kotOrderObj);
+      kotOrderObj._kotNo = kotNo;
+      saveState(true);
+      openPrintKotForOrder(kotOrderObj, kotNo);
+      showToast(`KOT Token ${kotNo} ready`);
+      setTimeout(() => { try { window.print(); } catch (e) {} }, 120);
     }
 
     function submitPosOrder(initialStatus = 'Completed', opts = {}) {
@@ -2511,7 +2507,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-bold text-white">Staff Access Control, Passwords &amp; Removal</h2>
-              <p class="text-xs text-slate-400">${admin ? 'Admin Mode: Select exact access permissions, set individual staff passwords, or remove staff.' : 'Staff Mode: Only Admin can manage staff access, passwords, and removal.'}</p>
+              <p class="text-xs text-slate-400">${admin ? 'Admin Mode: Toggle permissions, set staff passwords, and click Save & Update Access.' : 'Staff Mode: Only Admin can manage staff access, passwords, and removal.'}</p>
             </div>
             <div class="flex items-center gap-2">
               <button onclick="navigateTo('attendance')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300">Attendance</button>
@@ -2555,22 +2551,25 @@
                   <div class="space-y-1">
                     <div class="text-[10px] text-slate-400 font-semibold">Allowed Access (Tap to Toggle):</div>
                     <div class="flex flex-wrap gap-1 text-[10px]">
-                      <button ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canPos')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canPos ? 'bg-sky-500/20 border-sky-400/40 text-sky-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">POS</button>
-                      <button ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canKot')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canKot ? 'bg-amber-500/20 border-amber-400/40 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">KOT</button>
-                      <button ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canInventory')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canInventory ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">Stock</button>
-                      <button ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canAttendance')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canAttendance ? 'bg-purple-500/20 border-purple-400/40 text-purple-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">Attendance</button>
-                      <button ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canSalary')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canSalary ? 'bg-teal-500/20 border-teal-400/40 text-teal-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">Advance/Salary</button>
-                      <button ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canReports')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canReports ? 'bg-rose-500/20 border-rose-400/40 text-rose-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">Reports</button>
+                      <button type="button" ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canPos')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canPos ? 'bg-sky-500/20 border-sky-400/40 text-sky-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">POS</button>
+                      <button type="button" ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canKot')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canKot ? 'bg-amber-500/20 border-amber-400/40 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">KOT</button>
+                      <button type="button" ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canInventory')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canInventory ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">Stock</button>
+                      <button type="button" ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canAttendance')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canAttendance ? 'bg-purple-500/20 border-purple-400/40 text-purple-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">Attendance</button>
+                      <button type="button" ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canSalary')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canSalary ? 'bg-teal-500/20 border-teal-400/40 text-teal-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">Advance/Salary</button>
+                      <button type="button" ${admin ? `onclick="toggleStaffPermission('${s.id}', 'canReports')"` : 'disabled'} class="px-2 py-0.5 rounded border font-bold ${s.canReports ? 'bg-rose-500/20 border-rose-400/40 text-rose-300' : 'bg-slate-800 border-slate-700 text-slate-500'}">Reports</button>
                     </div>
                   </div>
                   ${admin ? `
                     <div class="pt-1 flex items-center gap-1.5">
                       <input id="staff-pass-input-${s.id}" type="text" value="${s.password || ''}" placeholder="Staff login password" class="flex-1 bg-[#090f1c] border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white" />
-                      <button onclick="updateStaffPassword('${s.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 font-bold text-[11px]">Set Pass</button>
+                      <button type="button" onclick="updateStaffPassword('${s.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 font-bold text-[11px]">Set Pass</button>
+                    </div>
+                    <div class="pt-1">
+                      <button type="button" onclick="saveAndUpdateStaffAccess('${s.id}')" class="w-full py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] transition">Save &amp; Update Access</button>
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-slate-800">
-                      <button onclick="toggleStaffActiveStatus('${s.id}')" class="text-[11px] font-bold text-amber-300 hover:underline">${s.active ? 'Block Login' : 'Allow Login'}</button>
-                      <button onclick="removeStaffMember('${s.id}')" class="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 text-[11px] font-bold">Delete</button>
+                      <button type="button" onclick="toggleStaffActiveStatus('${s.id}')" class="text-[11px] font-bold text-amber-300 hover:underline">${s.active ? 'Block Login' : 'Allow Login'}</button>
+                      <button type="button" onclick="removeStaffMember('${s.id}')" class="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 text-[11px] font-bold">Delete</button>
                     </div>
                   ` : ''}
                 </div>
@@ -2579,6 +2578,17 @@
           `}
         </div>
       `;
+    }
+
+    function saveAndUpdateStaffAccess(id) {
+      if (!isAdminRole()) { showToast('Admin access required'); return; }
+      const member = state.staff.find(s => s.id === id);
+      if (!member) return;
+      const passInp = document.getElementById('staff-pass-input-' + id);
+      if (passInp) member.password = passInp.value.trim();
+      saveState(true);
+      renderAll();
+      showToast(`Saved & updated access for ${member.name}`);
     }
 
     function addStaffMember() {
@@ -3127,22 +3137,10 @@
       });
     }
 
-    async function printActiveReceiptUniversal() {
+    function printActiveReceiptUniversal() {
       if (isPrintingNow) return;
       isPrintingNow = true;
       try {
-        if (btUniversal.connected && btUniversal.characteristic && lastPrintedOrder) {
-          try {
-            const enc = new TextEncoder();
-            const feed = '\n'.repeat(Math.max(1, Number(state.settings.feedLines) || 3));
-            const rawText = `\x1b\x40${state.settings.cafeName || 'Rasoi Food Park'}\nBill: ${lastPrintedOrder.id} (${lastPrintedOrder.date || ''})\n${lastPrintedOrder.items}\nTOTAL: Rs.${lastPrintedOrder.amount}${feed}`;
-            const bytes = enc.encode(rawText);
-            if (btUniversal.characteristic.writeWithoutResponse) await btUniversal.characteristic.writeWithoutResponse(bytes);
-            else await btUniversal.characteristic.writeValue(bytes);
-            showToast(`Printed via Bluetooth (${btUniversal.name})`);
-            return;
-          } catch (e) {}
-        }
         window.print();
       } finally {
         setTimeout(() => { isPrintingNow = false; }, 900);
