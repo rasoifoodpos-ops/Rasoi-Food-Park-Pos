@@ -177,7 +177,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v2.0 Cloud (1s Server Sync)</span>
+            <span>v2.0 Cloud (1s Live Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -311,7 +311,7 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V2_STATE';
-    const STATE_VERSION = 20;
+    const STATE_VERSION = 21;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_V2';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const FIREBASE_ROOM_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app/pos_rooms/RasoiFoodPark2026_v2.json';
@@ -324,7 +324,7 @@
     let isPushingFirebase = false;
     let isPullingFirebase = false;
     let hasDirtyLocalChanges = false;
-    let lastSyncedRevision = 0;
+    let lastSyncedSignature = '';
 
     const CATEGORIES = [
       { id: 'Indian Gravy Non Veg', label: 'Indian Gravy Non Veg', accent: 'from-emerald-950/80 to-slate-950' },
@@ -635,6 +635,19 @@
     let broadcastChannel = null;
     let pendingDeleteOrderId = null;
     let lastPrintedOrder = null;
+
+    function computeStateSignature(obj) {
+      const o = deduplicateOrdersList((obj && obj.orders) || []);
+      const m = (obj && obj.menu) || [];
+      const t = (obj && obj.tables) || [];
+      const s = (obj && obj.staff) || [];
+      const c = (obj && obj.customers) || [];
+      const rev = Number(obj && obj.revision) || 0;
+      const ordSum = o.map(x => `${x.id}:${x.amount}:${x.status}`).join('|');
+      const menuSum = m.map(x => `${x.id}:${x.name}:${x.price}`).join('|');
+      const tblSum = t.map(x => `${x.id}:${x.status}:${x.amount}`).join('|');
+      return `${rev}::${ordSum}::${menuSum}::${tblSum}::${s.length}::${c.length}`;
+    }
 
     function normalizeStaffRecord(s) {
       return {
@@ -958,18 +971,14 @@
         broadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
         broadcastChannel.onmessage = (event) => {
           if (event.data && event.data.type === 'STATE_UPDATE' && event.data.payload) {
-            if (Number(event.data.payload.revision) > Number(state.revision)) {
-              applyRemoteStateObject(event.data.payload);
-            }
+            applyRemoteStateObject(event.data.payload);
           }
         };
       }
       window.addEventListener('storage', (e) => {
         if (e.key === STORAGE_KEY && e.newValue) {
           const incoming = JSON.parse(e.newValue);
-          if (incoming && Number(incoming.revision) > Number(state.revision)) {
-            applyRemoteStateObject(incoming);
-          }
+          if (incoming) applyRemoteStateObject(incoming);
         }
       });
       setInterval(() => {
@@ -989,12 +998,15 @@
         ? remote.tables
         : ((Array.isArray(state.tables) && state.tables.length > 0) ? state.tables : (Array.isArray(remote.tables) ? remote.tables : []));
 
+      const nextOrders = deduplicateOrdersList(remote.orders || []);
+      const nextRev = Math.max(Number(remote.revision) || 0, nextOrders.length);
+
       state = {
         ...createInitialState(),
         ...remote,
         version: STATE_VERSION,
-        revision: Number(remote.revision) || 0,
-        orders: deduplicateOrdersList(remote.orders || []),
+        revision: nextRev,
+        orders: nextOrders,
         tables: resolvedTables,
         tablesUpdatedAt: Math.max(localTablesTs, remoteTablesTs),
         menu: (Array.isArray(remote.menu) && remote.menu.length > 0) ? remote.menu : ((Array.isArray(state.menu) && state.menu.length > 0) ? state.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m }))),
@@ -1014,6 +1026,7 @@
         }
       }
 
+      lastSyncedSignature = computeStateSignature(state);
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       renderAll();
       if (!isPosSessionUnlocked) refreshAuthModalLive();
@@ -1031,7 +1044,7 @@
         });
         if (res.ok) {
           hasDirtyLocalChanges = false;
-          lastSyncedRevision = Number(snapshot.revision) || 0;
+          lastSyncedSignature = computeStateSignature(snapshot);
         }
       } finally {
         isPushingFirebase = false;
@@ -1064,17 +1077,22 @@
         if (!res.ok) return;
         const remote = await res.json();
         if (!remote) {
-          if ((Number(state.revision) || 0) > 0) {
+          if ((Number(state.revision) || 0) > 0 || (state.orders && state.orders.length > 0)) {
             await pushToFirebase(state);
           }
           return;
         }
+        const remoteSig = computeStateSignature(remote);
+        const localSig = computeStateSignature(state);
         const remoteRev = Number(remote.revision) || 0;
         const localRev = Number(state.revision) || 0;
-        if (remoteRev > localRev) {
+
+        if (remoteSig !== localSig && remoteRev >= localRev) {
           applyRemoteStateObject(remote);
-        } else if (localRev > remoteRev) {
+        } else if (remoteSig !== localSig && localRev > remoteRev) {
           await pushToFirebase(state);
+        } else {
+          lastSyncedSignature = remoteSig;
         }
       } finally {
         isPullingFirebase = false;
@@ -1107,6 +1125,7 @@
         home: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10h6v-6h4v6h6V10" />',
         cart: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 21a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z" />',
         table: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M9 10v10m6-10v10M4 20h16" />',
+        flame: '<path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />',
         bag: '<path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />',
         menu: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m5-2a9 9 0 11-18 0 9 9 0 0118 0z" />',
         box: '<path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />',
@@ -3082,6 +3101,7 @@
         state.selectedDate = todayStr;
         saveState(false);
       }
+      lastSyncedSignature = computeStateSignature(state);
       initSyncChannel();
       registerShortcuts();
       renderAll();
