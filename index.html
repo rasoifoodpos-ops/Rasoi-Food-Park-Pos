@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasoi Food Park POS | v1.0 Cloud</title>
+  <title>Rasoi Food Park POS | v1.0 Final</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -58,13 +58,11 @@
     .kpi-blue { background: linear-gradient(135deg, #0d2347 0%, #163b73 100%); border: 1px solid rgba(96, 165, 250, 0.35); }
     .kpi-amber { background: linear-gradient(135deg, #3b2407 0%, #693f0b 100%); border: 1px solid rgba(251, 191, 36, 0.35); }
     .kpi-purple { background: linear-gradient(135deg, #271247 0%, #461d7a 100%); border: 1px solid rgba(192, 132, 252, 0.35); }
-    .kpi-rose { background: linear-gradient(135deg, #3b0b22 0%, #6b123b 100%); border: 1px solid rgba(251, 113, 133, 0.35); }
     .kpi-mint { background: linear-gradient(135deg, #073322 0%, #0f5c3d 100%); border: 1px solid rgba(74, 222, 128, 0.35); }
     .action-red { background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%); }
     .action-purple { background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%); }
     .action-orange { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); }
     .action-sky { background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%); }
-    .action-green { background: linear-gradient(180deg, #10b981 0%, #047857 100%); }
     .action-teal { background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%); }
     .tbl-occupied { background: linear-gradient(160deg, #4a1219 0%, #2d0b10 100%); border: 1px solid rgba(248, 113, 113, 0.45); }
     .tbl-available { background: linear-gradient(160deg, #0b3324 0%, #071f16 100%); border: 1px solid rgba(52, 211, 153, 0.4); }
@@ -183,7 +181,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v1.0 Fixed (Auto 1s Sync)</span>
+            <span>v1.0 Final (Auto 1s Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -222,83 +220,10 @@
           <button onclick="togglePaperWidth()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
             Paper: <span id="modal-paper-label">80mm</span>
           </button>
-          <button onclick="openBluetoothPrinterModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-xs font-semibold text-amber-300">
-            BT Printer
-          </button>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="closePrintModal()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">Close</button>
           <button id="print-modal-action-btn" onclick="printActiveReceiptViaBluetoothOrBrowser()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Print Bill (F8)</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bluetooth Thermal Printer Settings Modal -->
-  <div id="bt-printer-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
-    <div class="card-surface w-full max-w-xl p-5 sm:p-6 shadow-2xl my-auto space-y-4">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <div>
-          <h3 class="text-base sm:text-lg font-bold text-amber-400">Bluetooth Thermal Printer Settings</h3>
-          <p class="text-xs text-slate-400">Portable Thermal Printer • Model No: SC588 (5V, 58mm/80mm Receipt)</p>
-        </div>
-        <button onclick="closeBluetoothPrinterModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div class="card-elevated p-3 space-y-1">
-          <div class="text-slate-400">Printer Model</div>
-          <div class="font-bold text-white">Portable Thermal Printer — SC588</div>
-          <div class="text-[11px] text-emerald-400">3-inch (80mm) Wi-Fi / LAN Ready</div>
-        </div>
-        <div class="card-elevated p-3 space-y-1">
-          <div class="text-slate-400">Connection Status</div>
-          <div id="bt-modal-status" class="font-bold text-amber-300">Disconnected</div>
-          <div id="bt-modal-device-name" class="text-[11px] text-slate-400">Device: SC588 (Portable 58mm)</div>
-        </div>
-      </div>
-      <div class="space-y-3 text-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="text-slate-400 block mb-1">Preferred Bluetooth Device Name</label>
-            <input id="bt-device-filter" type="text" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
-          </div>
-          <div>
-            <label class="text-slate-400 block mb-1">ESC/POS Currency Label</label>
-            <select id="bt-currency-mode" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white">
-              <option value="Rs.">Rs. (Recommended — avoids symbol glitch)</option>
-              <option value="INR ">INR (Clean standard ASCII)</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div>
-            <label class="text-slate-400 block mb-1">Auto-Connect on Print</label>
-            <select id="bt-auto-connect" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white">
-              <option value="true">Enabled</option>
-              <option value="false">Manual Only</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-slate-400 block mb-1">Feed Lines After Cut</label>
-            <input id="bt-feed-lines" type="number" min="1" max="8" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
-          </div>
-          <div>
-            <label class="text-slate-400 block mb-1">Print Copies (Always 1)</label>
-            <input id="bt-copies" type="number" min="1" max="1" value="1" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
-          </div>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
-        <div class="flex flex-wrap gap-2">
-          <button onclick="connectBluetoothPrinter()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold">Connect Bluetooth Printer</button>
-          <button onclick="disconnectBluetoothPrinter()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300">Disconnect</button>
-          <button onclick="sendTestPrintToSC588()" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Test Print</button>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="closeBluetoothPrinterModal()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">Close</button>
-          <button onclick="saveBluetoothPrinterSettings()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Save BT Settings</button>
         </div>
       </div>
     </div>
@@ -392,7 +317,7 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V1_STATE';
-    const STATE_VERSION = 13;
+    const STATE_VERSION = 14;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_CHANNEL';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const DEFAULT_FIREBASE_DB_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -810,7 +735,7 @@
       } else {
         document.body.classList.remove('pos-locked');
         if (closeBtn) closeBtn.classList.remove('hidden');
-        if (cancelBtn) closeBtn.classList.remove('hidden');
+        if (cancelBtn) cancelBtn.classList.remove('hidden');
       }
     }
 
@@ -1640,9 +1565,9 @@
               <div class="flex justify-between text-slate-300"><span>GST (${state.settings.taxPercent || 0}%)</span><span>${formatINR(gst)}</span></div>
               <div class="flex justify-between text-base font-extrabold text-amber-400"><span>Grand Total</span><span>${formatINR(grandTotal)}</span></div>
               <div class="grid grid-cols-3 gap-2 pt-1">
-                <button onclick="printCurrentCartKotOnly()" class="py-2.5 px-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Print KOT</button>
-                <button onclick="submitPosOrder('Completed', { skipPrintPreview: true })" class="py-2.5 px-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs">Save Bill</button>
-                <button onclick="submitPosOrder('Completed')" class="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Settle &amp; Print (F8)</button>
+                <button id="pos-print-kot-btn" onclick="printCurrentCartKotOnly()" class="py-2.5 px-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Print KOT</button>
+                <button id="pos-save-bill-btn" onclick="submitPosOrder('Completed', { skipPrintPreview: true })" class="py-2.5 px-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs">Save Bill</button>
+                <button id="pos-settle-print-btn" onclick="submitPosOrder('Completed')" class="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Settle &amp; Print (F8)</button>
               </div>
             </div>
           </div>
@@ -2824,24 +2749,16 @@
 
     function renderSettingsView() {
       const admin = isAdminRole();
-      const bt = state.settings.btPrinter || { model: 'SC588', deviceNameFilter: 'SC588', currencyPrefix: 'Rs.', autoConnect: false, feedLines: 3, copies: 1 };
       return `
         <div class="card-surface p-4 sm:p-6 space-y-5 max-w-4xl">
-          <div><h2 class="text-base sm:text-lg font-bold text-white">Settings</h2><p class="text-xs text-slate-400">Restaurant profile, receipt header info, 80mm Wi-Fi/LAN &amp; BT printer, and passwords.</p></div>
+          <div><h2 class="text-base sm:text-lg font-bold text-white">Settings</h2><p class="text-xs text-slate-400">Restaurant profile, receipt header info, 80mm Wi-Fi/LAN printer, and passwords.</p></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div><label class="text-slate-400 block mb-1">Restaurant Name</label><input id="set-cafe-name" type="text" value="${state.settings.cafeName}" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
-            <div><label class="text-slate-400 block mb-1">Receipt Phone / Contact (Optional)</label><input id="set-cafe-phone" type="text" value="${state.settings.phone || ''}" placeholder="e.g. 9775901111" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
+            <div><label class="text-slate-400 block mb-1">Receipt Phone / Contact (Optional)</label><input id="set-cafe-phone" type="text" value="${state.settings.phone || ''}" placeholder="e.g. +91 98300 XXXXX" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">Receipt Address / Location (Optional)</label><input id="set-cafe-address" type="text" value="${state.settings.address || ''}" placeholder="e.g. Rasoi Food Park" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">GSTIN</label><input id="set-gstin" type="text" value="${state.settings.gstin}" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">Tax / GST (%)</label><input id="set-tax" type="number" value="${state.settings.taxPercent}" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">Thermal Printer Width</label><select id="set-paper" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white"><option value="80mm" ${state.settings.paperWidth === '80mm' ? 'selected' : ''}>3-inch (80mm) Wi-Fi / LAN Thermal Receipt</option><option value="58mm" ${state.settings.paperWidth === '58mm' ? 'selected' : ''}>58mm Thermal Receipt</option></select></div>
-          </div>
-          <div class="card-elevated p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div>
-              <div class="font-bold text-amber-400 text-sm">3-inch (80mm) Wi-Fi / LAN &amp; BT Printer</div>
-              <div class="text-slate-300 mt-0.5">Paper: <strong>${state.settings.paperWidth || '80mm'}</strong> • BT Status: <strong class="${btSession.connected ? 'text-emerald-400' : 'text-amber-300'}">${btSession.connected ? 'Connected (' + btSession.deviceName + ')' : 'Disconnected'}</strong></div>
-            </div>
-            <button onclick="openBluetoothPrinterModal()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold">Printer Settings</button>
           </div>
           <div class="card-elevated p-4 space-y-3 text-xs">
             <div class="flex items-center justify-between"><div class="font-bold text-amber-400 text-sm">Admin &amp; Default Staff Passwords</div>${!admin ? `<button onclick="openAuthModal()" class="text-amber-300 underline font-semibold">Login as Admin to Edit</button>` : ''}</div>
@@ -3008,99 +2925,6 @@
       }
     }
 
-    function openBluetoothPrinterModal() {
-      const bt = state.settings.btPrinter || { model: 'SC588', deviceNameFilter: 'SC588', currencyPrefix: 'Rs.', autoConnect: false, feedLines: 3, copies: 1 };
-      document.getElementById('bt-device-filter').value = bt.deviceNameFilter || 'SC588';
-      document.getElementById('bt-currency-mode').value = bt.currencyPrefix || 'Rs.';
-      document.getElementById('bt-auto-connect').value = String(bt.autoConnect === true);
-      document.getElementById('bt-feed-lines').value = bt.feedLines || 3;
-      document.getElementById('bt-copies').value = 1;
-      syncBluetoothModalLabels();
-      document.getElementById('bt-printer-modal').classList.remove('hidden');
-    }
-
-    function closeBluetoothPrinterModal() { document.getElementById('bt-printer-modal').classList.add('hidden'); }
-
-    function syncBluetoothModalLabels() {
-      const statusTxt = btSession.connected ? `Connected (${btSession.deviceName || 'SC588'})` : 'Disconnected';
-      const el = document.getElementById('bt-modal-status');
-      const devEl = document.getElementById('bt-modal-device-name');
-      const printEl = document.getElementById('print-bt-status');
-      if (el) { el.textContent = statusTxt; el.className = btSession.connected ? 'font-bold text-emerald-400' : 'font-bold text-amber-300'; }
-      if (devEl) devEl.textContent = `Device: ${btSession.deviceName || 'SC588 (Portable 58mm)'}`;
-      if (printEl) printEl.textContent = `Bluetooth: ${statusTxt}`;
-    }
-
-    function saveBluetoothPrinterSettings() {
-      state.settings.btPrinter = {
-        model: 'SC588',
-        deviceNameFilter: document.getElementById('bt-device-filter').value.trim() || 'SC588',
-        currencyPrefix: document.getElementById('bt-currency-mode').value || 'Rs.',
-        autoConnect: document.getElementById('bt-auto-connect').value === 'true',
-        feedLines: Math.max(1, Math.min(8, Number(document.getElementById('bt-feed-lines').value) || 3)),
-        copies: 1
-      };
-      saveState(true); syncBluetoothModalLabels(); showToast('Printer settings saved (1 copy)');
-    }
-
-    async function ensureBluetoothConnected() {
-      if (btSession.connected && btSession.characteristic) return true;
-      if (!navigator.bluetooth || !btSession.device || !btSession.device.gatt) return false;
-      try {
-        const server = btSession.device.gatt.connected ? btSession.device.gatt : await btSession.device.gatt.connect();
-        const services = await server.getPrimaryServices();
-        for (const svc of services) {
-          const chars = await svc.getCharacteristics();
-          for (const ch of chars) {
-            if (ch.properties.write || ch.properties.writeWithoutResponse) {
-              btSession.characteristic = ch;
-              btSession.connected = true;
-              syncBluetoothModalLabels();
-              return true;
-            }
-          }
-        }
-      } catch (err) { btSession.connected = false; btSession.characteristic = null; }
-      return false;
-    }
-
-    async function connectBluetoothPrinter() {
-      if (!navigator.bluetooth) { showToast('Use Chrome on Android/PC for direct Bluetooth or Print Bill (F8)'); return; }
-      try {
-        const filterName = (document.getElementById('bt-device-filter') && document.getElementById('bt-device-filter').value.trim()) || 'SC588';
-        const device = await navigator.bluetooth.requestDevice({
-          acceptAllDevices: true,
-          optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2']
-        });
-        btSession.device = device;
-        btSession.deviceName = device.name || filterName;
-        device.addEventListener('gattserverdisconnected', () => { btSession.connected = false; btSession.characteristic = null; syncBluetoothModalLabels(); });
-        await ensureBluetoothConnected();
-        showToast(`Connected to ${btSession.deviceName}`);
-      } catch (err) { showToast('Bluetooth pairing cancelled or unavailable'); }
-    }
-
-    function disconnectBluetoothPrinter() {
-      try { if (btSession.device && btSession.device.gatt && btSession.device.gatt.connected) btSession.device.gatt.disconnect(); } catch (e) {}
-      btSession.connected = false; btSession.characteristic = null; syncBluetoothModalLabels(); showToast('Bluetooth printer disconnected');
-    }
-
-    function centerText32(str, width = 32) {
-      const s = String(str || '').trim().slice(0, width);
-      const pad = Math.max(0, Math.floor((width - s.length) / 2));
-      return ' '.repeat(pad) + s;
-    }
-
-    function padCols32(left, right, width = 32) {
-      const l = String(left || '');
-      const r = String(right || '');
-      if (l.length + r.length + 1 <= width) {
-        return l + ' '.repeat(width - l.length - r.length) + r;
-      }
-      const trimL = l.slice(0, Math.max(1, width - r.length - 1));
-      return trimL + ' ' + r;
-    }
-
     function parseOrderItemLines(order) {
       if (Array.isArray(order.itemLines) && order.itemLines.length > 0) {
         return order.itemLines;
@@ -3115,141 +2939,10 @@
       });
     }
 
-    function buildEscPosReceiptBytes(order, mode = 'BILL') {
-      const prefix = (state.settings.btPrinter && state.settings.btPrinter.currencyPrefix) || 'Rs.';
-      const feedCount = (state.settings.btPrinter && state.settings.btPrinter.feedLines) || 3;
-      const totalAmt = Math.round(Number(order.amount) || 0);
-      const subAmt = Math.round(Number(order.subtotal) || totalAmt);
-      const gstAmt = Math.round(Number(order.gst) || 0);
-      const parsedLines = parseOrderItemLines(order);
-
-      if (mode === 'KOT') {
-        const kotLines = [
-          centerText32(state.settings.cafeName),
-          centerText32('*** KITCHEN KOT ***'),
-          '================================',
-          padCols32(`Token: ${order._kotNo || 'KOT'}`, `Order: ${order.id}`),
-          padCols32(`Type: ${order.type}`, order.table !== '-' ? `Tbl: ${order.table}` : ''),
-          `Time: ${order.time}`,
-          '--------------------------------',
-          padCols32('ITEM', 'QTY'),
-          '--------------------------------',
-          ...parsedLines.map(it => padCols32(it.name, `x${it.qty}`)),
-          '================================',
-          centerText32(`Total KOT Today: ${(state.kotPrintStats && state.kotPrintStats.totalPrints) || 1}`),
-          '\n'.repeat(feedCount)
-        ].join('\n');
-
-        const encoder = new TextEncoder();
-        const initCmd = new Uint8Array([0x1B, 0x40]);
-        const textBytes = encoder.encode(kotLines);
-        const out = new Uint8Array(initCmd.length + textBytes.length);
-        out.set(initCmd, 0); out.set(textBytes, initCmd.length);
-        return out;
-      }
-
-      const headerLines = [
-        centerText32(state.settings.cafeName),
-        centerText32(`Est. ${state.settings.sinceYear} | Main Branch`)
-      ];
-      if (state.settings.address) headerLines.push(centerText32(state.settings.address));
-      if (state.settings.phone) headerLines.push(centerText32(`Tel: ${state.settings.phone}`));
-      if (state.settings.gstin) headerLines.push(centerText32(`GSTIN: ${state.settings.gstin}`));
-
-      const itemSection = [];
-      parsedLines.forEach(it => {
-        const amtText = it.amount > 0 ? `${prefix}${it.amount}` : '';
-        if (it.name.length <= 21) {
-          itemSection.push(padCols32(`${it.name} x${it.qty}`, amtText));
-        } else {
-          itemSection.push(it.name.slice(0, 32));
-          const detailLeft = it.rate > 0 ? `  ${it.qty} x ${prefix}${it.rate}` : `  Qty: ${it.qty}`;
-          itemSection.push(padCols32(detailLeft, amtText));
-        }
-      });
-
-      const billLines = [
-        ...headerLines,
-        '================================',
-        centerText32('TAX INVOICE / CASH MEMO'),
-        '--------------------------------',
-        padCols32(`Bill No: ${order.id}`, `Date: ${order.date || state.selectedDate}`),
-        padCols32(`Time: ${order.time}`, order.table !== '-' ? `Table: ${order.table}` : `Type: ${order.type}`),
-        padCols32(`Mode: ${order.type}`, `Pay: ${order.payment || 'Cash'}`),
-        ...(order.customerName || order.customerPhone ? [
-          `Guest: ${order.customerName || 'Walk-in'}${order.customerPhone ? ' (' + order.customerPhone + ')' : ''}`
-        ] : []),
-        '--------------------------------',
-        padCols32('ITEM', 'AMOUNT'),
-        '--------------------------------',
-        ...itemSection,
-        '--------------------------------',
-        ...(gstAmt > 0 ? [
-          padCols32('Sub Total:', `${prefix} ${subAmt}`),
-          padCols32(`GST (${state.settings.taxPercent || 0}%):`, `${prefix} ${gstAmt}`),
-          '--------------------------------'
-        ] : []),
-        padCols32('GRAND TOTAL:', `${prefix} ${totalAmt}`),
-        '================================',
-        centerText32('Thank You for Dining With Us!'),
-        centerText32('Please Visit Again'),
-        '\n'.repeat(feedCount)
-      ].join('\n');
-
-      const encoder = new TextEncoder();
-      const initCmd = new Uint8Array([0x1B, 0x40]);
-      const textBytes = encoder.encode(billLines);
-      const out = new Uint8Array(initCmd.length + textBytes.length);
-      out.set(initCmd, 0); out.set(textBytes, initCmd.length);
-      return out;
-    }
-
-    async function sendOrderToBluetoothSC588(order, mode = 'BILL') {
-      if (!btSession.connected || !btSession.characteristic) return false;
-      const bytes = buildEscPosReceiptBytes(order, mode);
-      const chunkSize = 180;
-      for (let i = 0; i < bytes.length; i += chunkSize) {
-        const chunk = bytes.slice(i, i + chunkSize);
-        if (btSession.characteristic.writeWithoutResponse) await btSession.characteristic.writeWithoutResponse(chunk);
-        else await btSession.characteristic.writeValue(chunk);
-      }
-      return true;
-    }
-
-    async function sendTestPrintToSC588() {
-      if (isPrintingNow) return;
-      isPrintingNow = true;
-      try {
-        const sampleOrder = lastPrintedOrder || state.orders[0] || {
-          id: '#TEST',
-          type: 'Dine In',
-          table: 'T1',
-          payment: 'Cash',
-          items: 'Chicken Biryani x1',
-          itemLines: [{ name: 'Chicken Biryani', qty: 1, rate: 170, amount: 170 }],
-          subtotal: 170,
-          gst: 0,
-          amount: 170,
-          time: 'Now',
-          date: state.selectedDate
-        };
-        const sent = await sendOrderToBluetoothSC588(sampleOrder, activePrintMode);
-        if (sent) showToast(`1 Test receipt sent to ${btSession.deviceName || 'Printer'}`);
-        else { openPrintBillForOrder(sampleOrder); showToast('Opened 80mm receipt preview (1 copy)'); }
-      } finally {
-        setTimeout(() => { isPrintingNow = false; }, 700);
-      }
-    }
-
     async function printActiveReceiptViaBluetoothOrBrowser() {
       if (isPrintingNow) return;
       isPrintingNow = true;
       try {
-        const targetOrder = lastPrintedOrder || state.orders[0];
-        if (targetOrder && btSession.connected && btSession.characteristic) {
-          const ok = await sendOrderToBluetoothSC588(targetOrder, activePrintMode);
-          if (ok) { showToast(`Printed 1 copy of ${activePrintMode === 'KOT' ? (targetOrder._kotNo || 'KOT') : targetOrder.id}`); return; }
-        }
         window.print();
       } finally {
         setTimeout(() => { isPrintingNow = false; }, 900);
@@ -3259,7 +2952,6 @@
     function openPrintKotForOrder(order, kotNo) {
       activePrintMode = 'KOT';
       lastPrintedOrder = { ...order, _kotNo: kotNo };
-      syncBluetoothModalLabels();
       const area = document.getElementById('thermal-print-area');
       const is58 = state.settings.paperWidth === '58mm';
       area.style.width = is58 ? '228px' : '300px';
@@ -3297,7 +2989,6 @@
     function openPrintBillForOrder(order) {
       activePrintMode = 'BILL';
       lastPrintedOrder = order;
-      syncBluetoothModalLabels();
       const area = document.getElementById('thermal-print-area');
       const is58 = state.settings.paperWidth === '58mm';
       area.style.width = is58 ? '228px' : '300px';
@@ -3388,7 +3079,7 @@
         if (!isPosSessionUnlocked) return;
         if (e.key === 'F2') { e.preventDefault(); quickStartOrder('Dine In'); }
         else if (e.key === 'F8') { e.preventDefault(); if (state.orders[0] && !isPrintingNow) openPrintBillForOrder(state.orders[0]); }
-        else if (e.key === 'Escape') { closePrintModal(); closeBluetoothPrinterModal(); closeAuthModal(); closeBillDeleteModal(); toggleMobileSidebar(false); }
+        else if (e.key === 'Escape') { closePrintModal(); closeAuthModal(); closeBillDeleteModal(); toggleMobileSidebar(false); }
       });
     }
 
