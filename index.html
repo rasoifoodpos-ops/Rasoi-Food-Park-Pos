@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasoi Food Park POS | v1.0 Final</title>
+  <title>Rasoi Food Park POS | v2.0 Live</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -133,7 +133,7 @@
               <span class="text-[11px] font-bold text-amber-300">Auto 1s Live Sync</span>
               <span id="sidebar-sync-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             </div>
-            <div id="sidebar-sync-sub" class="text-[11px] text-slate-400">Auto Sync Active • 1s</div>
+            <div id="sidebar-sync-sub" class="text-[11px] text-slate-400">Connected • 1s Live</div>
             <button onclick="exportStateJson()" class="w-full mt-1 py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 border border-slate-700 transition">Export Backup JSON</button>
             <button onclick="resetTodaySalesAndState()" class="w-full py-1.5 px-2.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-[11px] font-bold text-rose-200 border border-rose-500/40 transition">Reset Today Sales to ₹0</button>
           </div>
@@ -159,10 +159,6 @@
               <option value="Rasoi Food Park (Dining)">Rasoi Food Park (Dining)</option>
               <option value="Rasoi Food Park (Kitchen)">Rasoi Food Park (Kitchen)</option>
             </select>
-            <button onclick="forceSyncNowManual()" class="relative p-2 rounded-xl bg-[#131e33] border border-slate-700/80 text-slate-300 hover:text-white" title="Auto 1s Sync Active">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0h6z" /></svg>
-              <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400"></span>
-            </button>
             <div class="flex items-center gap-2 bg-[#131e33] border border-slate-700/80 rounded-xl px-2.5 py-1">
               <div id="header-user-avatar" class="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-500 to-amber-400 flex items-center justify-center text-slate-950 font-extrabold text-xs shrink-0">AD</div>
               <div class="leading-tight hidden sm:block">
@@ -181,7 +177,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v1.0 Final (Auto 1s Sync)</span>
+            <span>v2.0 Cloud (1s Server Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -190,7 +186,7 @@
             </span>
             <button onclick="quickBackupNow()" class="flex items-center gap-1.5 text-slate-300 hover:text-amber-300">
               <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              <span id="footer-backup-label">Backup: Today 10:45 AM</span>
+              <span id="footer-backup-label">Backup: Ready</span>
             </button>
           </div>
         </footer>
@@ -205,8 +201,8 @@
     <div class="card-surface w-full max-w-md p-4 sm:p-5 shadow-2xl my-auto">
       <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
         <div>
-          <h3 id="print-modal-title" class="text-base font-bold text-amber-400">3-inch (80mm) Wi-Fi / LAN Bill Preview</h3>
-          <p id="print-bt-status" class="text-[11px] text-slate-400">Bluetooth: Disconnected</p>
+          <h3 id="print-modal-title" class="text-base font-bold text-amber-400">3-inch (80mm) Thermal Bill Preview</h3>
+          <p class="text-[11px] text-slate-400">Ready to print</p>
         </div>
         <button onclick="closePrintModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -216,14 +212,12 @@
         <div id="thermal-print-area" class="bg-white text-slate-900 font-mono text-xs p-3 rounded shadow-md transition-all" style="width: 300px;"></div>
       </div>
       <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <button onclick="togglePaperWidth()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
-            Paper: <span id="modal-paper-label">80mm</span>
-          </button>
-        </div>
+        <button onclick="togglePaperWidth()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+          Paper: <span id="modal-paper-label">80mm</span>
+        </button>
         <div class="flex items-center gap-2">
           <button onclick="closePrintModal()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">Close</button>
-          <button id="print-modal-action-btn" onclick="printActiveReceiptViaBluetoothOrBrowser()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Print Bill (F8)</button>
+          <button id="print-modal-action-btn" onclick="printActiveReceiptViaBrowser()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Print Bill (F8)</button>
         </div>
       </div>
     </div>
@@ -316,12 +310,11 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V1_STATE';
-    const STATE_VERSION = 14;
-    const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_CHANNEL';
+    const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V2_STATE';
+    const STATE_VERSION = 20;
+    const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_V2';
     const LIVE_SYNC_INTERVAL_MS = 1000;
-    const DEFAULT_FIREBASE_DB_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app';
-    const DEFAULT_FIREBASE_ROOM = 'RasoiFoodPark2026';
+    const FIREBASE_ROOM_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app/pos_rooms/RasoiFoodPark2026_v2.json';
 
     let isPosSessionUnlocked = false;
     let activePrintMode = 'BILL';
@@ -330,7 +323,8 @@
     let isPrintingNow = false;
     let isPushingFirebase = false;
     let isPullingFirebase = false;
-    let lastLocalMutationAt = 0;
+    let hasDirtyLocalChanges = false;
+    let lastSyncedRevision = 0;
 
     const CATEGORIES = [
       { id: 'Indian Gravy Non Veg', label: 'Indian Gravy Non Veg', accent: 'from-emerald-950/80 to-slate-950' },
@@ -575,7 +569,7 @@
     function createInitialState() {
       return {
         version: STATE_VERSION,
-        updatedAt: Date.now(),
+        revision: 0,
         activeView: 'dashboard',
         selectedDate: getTodayLocalDateString(),
         branch: 'Rasoi Food Park (Main)',
@@ -590,7 +584,7 @@
         authCredentials: { adminPassword: '', staffPassword: '' },
         kotPrintStats: { totalPrints: 0, history: [] },
         customCategories: [],
-        tablesUpdatedAt: Date.now(),
+        tablesUpdatedAt: 0,
         tableOrders: {},
         cart: [],
         metrics: {
@@ -632,22 +626,8 @@
           gstin: '19AABCM4821K1Z5',
           taxPercent: 0,
           paperWidth: '80mm',
-          stationName: 'Auto 1s Sync',
-          simulateOffline: false,
-          firebaseDbUrl: DEFAULT_FIREBASE_DB_URL,
-          firebaseRoom: DEFAULT_FIREBASE_ROOM,
-          lastBackupLabel: 'Today 10:45 AM',
-          lastSyncTime: '1s Live',
-          btPrinter: {
-            model: 'SC588',
-            deviceNameFilter: 'SC588',
-            currencyPrefix: 'Rs.',
-            autoConnect: false,
-            feedLines: 3,
-            copies: 1
-          }
-        },
-        offlineQueue: []
+          lastBackupLabel: 'Ready'
+        }
       };
     }
 
@@ -655,8 +635,6 @@
     let broadcastChannel = null;
     let pendingDeleteOrderId = null;
     let lastPrintedOrder = null;
-
-    const btSession = { device: null, characteristic: null, connected: false, deviceName: '' };
 
     function normalizeStaffRecord(s) {
       return {
@@ -703,13 +681,15 @@
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
       const keepCreds = state.authCredentials;
       const keepSession = state.authSession;
-      const keepSettings = { ...state.settings, firebaseDbUrl: DEFAULT_FIREBASE_DB_URL, firebaseRoom: DEFAULT_FIREBASE_ROOM };
+      const keepSettings = { ...state.settings };
       const keepMenu = state.menu;
       const keepStaff = state.staff;
       const keepRoster = state.attendanceRoster;
       const keepCustomers = state.customers;
       const keepInventory = state.inventory;
+      const prevRev = Number(state.revision) || 0;
       state = createInitialState();
+      state.revision = prevRev + 1;
       state.authCredentials = keepCreds;
       state.authSession = keepSession;
       state.settings = keepSettings;
@@ -756,6 +736,7 @@
             ...base,
             ...parsed,
             version: STATE_VERSION,
+            revision: Number(parsed.revision) || 0,
             menu: (Array.isArray(parsed.menu) && parsed.menu.length > 0) ? parsed.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m })),
             orders: Array.isArray(parsed.orders) ? deduplicateOrdersList(parsed.orders) : [],
             authSession: { ...base.authSession, ...(parsed.authSession || {}) },
@@ -774,18 +755,10 @@
             tableOrders: { ...base.tableOrders, ...(parsed.tableOrders || {}) },
             metrics: { ...base.metrics, ...(parsed.metrics || {}) },
             hourlySalesToday: { ...base.hourlySalesToday, ...(parsed.hourlySalesToday || {}) },
-            settings: {
-              ...base.settings,
-              ...(parsed.settings || {}),
-              firebaseDbUrl: (parsed.settings && parsed.settings.firebaseDbUrl) || DEFAULT_FIREBASE_DB_URL,
-              firebaseRoom: (parsed.settings && parsed.settings.firebaseRoom) || DEFAULT_FIREBASE_ROOM,
-              btPrinter: { ...base.settings.btPrinter, ...((parsed.settings && parsed.settings.btPrinter) || {}), copies: 1 }
-            }
+            settings: { ...base.settings, ...(parsed.settings || {}) }
           };
         }
-      } catch (err) {
-        console.warn('State load fallback:', err);
-      }
+      } catch (err) {}
       return createInitialState();
     }
 
@@ -809,27 +782,18 @@
     function saveState(pushRemote = true) {
       state.orders = deduplicateOrdersList(state.orders);
       state.version = STATE_VERSION;
-      const nowStamp = Date.now();
-      state.updatedAt = nowStamp;
-      lastLocalMutationAt = nowStamp;
-      state.settings.lastSyncTime = '1s Live';
+      if (pushRemote) {
+        state.revision = (Number(state.revision) || 0) + 1;
+        hasDirtyLocalChanges = true;
+      }
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
       if (broadcastChannel) {
         try { broadcastChannel.postMessage({ type: 'STATE_UPDATE', payload: state }); } catch (err) {}
       }
-      if (pushRemote && !state.settings.simulateOffline && !isPullingFirebase) {
+      if (pushRemote && !isPullingFirebase) {
         pushToFirebase(state).catch(() => {});
       }
       updateSyncIndicators();
-    }
-
-    async function forceSyncNowManual() {
-      if (!state.settings.simulateOffline) {
-        await pushToFirebase(state).catch(() => {});
-        await pullFromFirebase().catch(() => {});
-      }
-      renderAll();
-      showToast('Auto 1s sync active');
     }
 
     function formatINR(num) {
@@ -994,13 +958,8 @@
         broadcastChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
         broadcastChannel.onmessage = (event) => {
           if (event.data && event.data.type === 'STATE_UPDATE' && event.data.payload) {
-            if (Number(event.data.payload.updatedAt) > Number(state.updatedAt)) {
-              state = { ...createInitialState(), ...event.data.payload, version: STATE_VERSION };
-              state.orders = deduplicateOrdersList(state.orders);
-              if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-              renderAll();
-              if (!isPosSessionUnlocked) refreshAuthModalLive();
+            if (Number(event.data.payload.revision) > Number(state.revision)) {
+              applyRemoteStateObject(event.data.payload);
             }
           }
         };
@@ -1008,39 +967,72 @@
       window.addEventListener('storage', (e) => {
         if (e.key === STORAGE_KEY && e.newValue) {
           const incoming = JSON.parse(e.newValue);
-          if (incoming && Number(incoming.updatedAt) > Number(state.updatedAt)) {
-            state = { ...createInitialState(), ...incoming, version: STATE_VERSION };
-            state.orders = deduplicateOrdersList(state.orders);
-            if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
-            renderAll();
-            if (!isPosSessionUnlocked) refreshAuthModalLive();
+          if (incoming && Number(incoming.revision) > Number(state.revision)) {
+            applyRemoteStateObject(incoming);
           }
         }
       });
       setInterval(() => {
-        if (!state.settings.simulateOffline && !_isSubmittingPosOrder) {
+        if (!_isSubmittingPosOrder && !hasDirtyLocalChanges) {
           pullFromFirebase().catch(() => {});
         }
       }, LIVE_SYNC_INTERVAL_MS);
     }
 
-    function getFirebaseEndpoint() {
-      const base = ((state.settings && state.settings.firebaseDbUrl) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
-      const room = ((state.settings && state.settings.firebaseRoom) || DEFAULT_FIREBASE_ROOM).trim().replace(/[^a-zA-Z0-9_-]/g, '');
-      return `${base}/pos_rooms/${room}.json`;
+    function applyRemoteStateObject(remote) {
+      const keepCurrentSession = { ...state.authSession };
+      const keepActiveView = state.activeView;
+      const keepCart = [...state.cart];
+      const localTablesTs = Number(state.tablesUpdatedAt) || 0;
+      const remoteTablesTs = Number(remote.tablesUpdatedAt) || 0;
+      const resolvedTables = (Array.isArray(remote.tables) && remote.tables.length >= (Array.isArray(state.tables) ? state.tables.length : 0) && remoteTablesTs >= localTablesTs)
+        ? remote.tables
+        : ((Array.isArray(state.tables) && state.tables.length > 0) ? state.tables : (Array.isArray(remote.tables) ? remote.tables : []));
+
+      state = {
+        ...createInitialState(),
+        ...remote,
+        version: STATE_VERSION,
+        revision: Number(remote.revision) || 0,
+        orders: deduplicateOrdersList(remote.orders || []),
+        tables: resolvedTables,
+        tablesUpdatedAt: Math.max(localTablesTs, remoteTablesTs),
+        menu: (Array.isArray(remote.menu) && remote.menu.length > 0) ? remote.menu : ((Array.isArray(state.menu) && state.menu.length > 0) ? state.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m }))),
+        authSession: isPosSessionUnlocked ? keepCurrentSession : (remote.authSession || { role: 'Admin', userName: 'Admin', title: 'Owner' }),
+        activeView: isPosSessionUnlocked ? keepActiveView : 'dashboard',
+        cart: isPosSessionUnlocked && keepCart.length > 0 ? keepCart : (remote.cart || [])
+      };
+      if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
+
+      if (isPosSessionUnlocked && state.authSession.role === 'Staff') {
+        const activeMember = state.staff.find(s => s.name === state.authSession.userName);
+        if (!activeMember || activeMember.active === false) {
+          isPosSessionUnlocked = false;
+          applySessionGateState();
+          openAuthModal();
+          showToast('Admin updated access — please login again');
+        }
+      }
+
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      renderAll();
+      if (!isPosSessionUnlocked) refreshAuthModalLive();
     }
 
     async function pushToFirebase(snapshot) {
       if (isPushingFirebase) return;
-      const url = getFirebaseEndpoint();
-      if (!url) return;
       isPushingFirebase = true;
       try {
-        await fetch(url, {
+        const payload = { ...snapshot, serverUpdatedAt: { '.sv': 'timestamp' } };
+        const res = await fetch(FIREBASE_ROOM_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(snapshot)
+          body: JSON.stringify(payload)
         });
+        if (res.ok) {
+          hasDirtyLocalChanges = false;
+          lastSyncedRevision = Number(snapshot.revision) || 0;
+        }
       } finally {
         isPushingFirebase = false;
       }
@@ -1064,55 +1056,25 @@
     }
 
     async function pullFromFirebase() {
-      if (isPullingFirebase || isPushingFirebase || _isSubmittingPosOrder) return;
-      if ((Date.now() - lastLocalMutationAt) < 1100) return;
-      const baseEndpoint = getFirebaseEndpoint();
-      if (!baseEndpoint) return;
-      const url = `${baseEndpoint}?_t=${Date.now()}`;
+      if (isPullingFirebase || isPushingFirebase || _isSubmittingPosOrder || hasDirtyLocalChanges) return;
       isPullingFirebase = true;
       try {
+        const url = `${FIREBASE_ROOM_URL}?_nocache=${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const res = await fetch(url, { method: 'GET', cache: 'no-store' });
         if (!res.ok) return;
         const remote = await res.json();
-        if (remote && remote.updatedAt && Number(remote.updatedAt) > Number(state.updatedAt)) {
-          const keepCurrentSession = { ...state.authSession };
-          const keepActiveView = state.activeView;
-          const keepCart = [...state.cart];
-          const localTablesTs = Number(state.tablesUpdatedAt) || 0;
-          const remoteTablesTs = Number(remote.tablesUpdatedAt) || 0;
-          const resolvedTables = (Array.isArray(remote.tables) && remote.tables.length >= (Array.isArray(state.tables) ? state.tables.length : 0) && remoteTablesTs >= localTablesTs)
-            ? remote.tables
-            : ((Array.isArray(state.tables) && state.tables.length > 0) ? state.tables : (Array.isArray(remote.tables) ? remote.tables : []));
-
-          state = {
-            ...createInitialState(),
-            ...remote,
-            version: STATE_VERSION,
-            orders: deduplicateOrdersList(remote.orders || []),
-            tables: resolvedTables,
-            tablesUpdatedAt: Math.max(localTablesTs, remoteTablesTs),
-            menu: (Array.isArray(remote.menu) && remote.menu.length > 0) ? remote.menu : ((Array.isArray(state.menu) && state.menu.length > 0) ? state.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m }))),
-            authSession: isPosSessionUnlocked ? keepCurrentSession : (remote.authSession || { role: 'Admin', userName: 'Admin', title: 'Owner' }),
-            activeView: isPosSessionUnlocked ? keepActiveView : 'dashboard',
-            cart: isPosSessionUnlocked && keepCart.length > 0 ? keepCart : (remote.cart || [])
-          };
-          if (Array.isArray(state.staff)) state.staff = state.staff.map(normalizeStaffRecord);
-
-          if (isPosSessionUnlocked && state.authSession.role === 'Staff') {
-            const activeMember = state.staff.find(s => s.name === state.authSession.userName);
-            if (!activeMember || activeMember.active === false) {
-              isPosSessionUnlocked = false;
-              applySessionGateState();
-              openAuthModal();
-              showToast('Admin updated access — please login again');
-            }
+        if (!remote) {
+          if ((Number(state.revision) || 0) > 0) {
+            await pushToFirebase(state);
           }
-
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          renderAll();
-          if (!isPosSessionUnlocked) {
-            refreshAuthModalLive();
-          }
+          return;
+        }
+        const remoteRev = Number(remote.revision) || 0;
+        const localRev = Number(state.revision) || 0;
+        if (remoteRev > localRev) {
+          applyRemoteStateObject(remote);
+        } else if (localRev > remoteRev) {
+          await pushToFirebase(state);
         }
       } finally {
         isPullingFirebase = false;
@@ -1120,19 +1082,16 @@
     }
 
     function updateSyncIndicators() {
-      const offline = !!state.settings.simulateOffline;
-      const dotClass = offline ? 'bg-amber-400' : 'bg-emerald-400';
-      const label = offline ? `Offline Mode (${state.offlineQueue.length} queued)` : 'Auto Sync Active (1s)';
       const fDot = document.getElementById('footer-sync-dot');
       const fLbl = document.getElementById('footer-sync-label');
       const sDot = document.getElementById('sidebar-sync-dot');
       const sSub = document.getElementById('sidebar-sync-sub');
       const bLbl = document.getElementById('footer-backup-label');
-      if (fDot) fDot.className = `w-2.5 h-2.5 rounded-full inline-block ${dotClass}`;
-      if (fLbl) fLbl.textContent = label;
-      if (sDot) sDot.className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
-      if (sSub) sSub.textContent = offline ? 'Offline Queue' : 'Auto Sync Active • 1s';
-      if (bLbl) bLbl.textContent = `Backup: ${state.settings.lastBackupLabel || 'Today 10:45 AM'}`;
+      if (fDot) fDot.className = 'w-2.5 h-2.5 rounded-full inline-block bg-emerald-400';
+      if (fLbl) fLbl.textContent = 'Auto Sync Active (1s)';
+      if (sDot) sDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+      if (sSub) sSub.textContent = `Synced #${state.revision || 0} • 1s Live`;
+      if (bLbl) bLbl.textContent = `Backup: ${state.settings.lastBackupLabel || 'Ready'}`;
     }
 
     function toggleMobileSidebar(open) {
@@ -1148,7 +1107,6 @@
         home: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M4 10v10h6v-6h4v6h6V10" />',
         cart: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m12-9l2 9M9 21a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z" />',
         table: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M9 10v10m6-10v10M4 20h16" />',
-        flame: '<path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />',
         bag: '<path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />',
         menu: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m5-2a9 9 0 11-18 0 9 9 0 0118 0z" />',
         box: '<path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />',
@@ -1166,15 +1124,12 @@
 
     function renderSidebar() {
       const nav = document.getElementById('sidebar-nav');
-      const metrics = getComputedMetrics();
       const visibleItems = NAV_ITEMS.filter(item => canAccessView(item.id));
       nav.innerHTML = visibleItems.map(item => {
         const active = state.activeView === item.id;
-        const badgeVal = item.badgeKey ? metrics[item.badgeKey] : 0;
         return `
           <button onclick="navigateTo('${item.id}')" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition text-left ${active ? 'nav-active font-bold text-white' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'}">
             <span class="flex items-center gap-2.5 min-w-0">${renderNavIcon(item.icon)}<span class="truncate">${item.label}</span></span>
-            ${badgeVal > 0 ? `<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-500 text-white">${badgeVal}</span>` : ''}
           </button>
         `;
       }).join('');
@@ -1564,10 +1519,10 @@
               <div class="flex justify-between text-slate-300"><span>Subtotal</span><span>${formatINR(subtotal)}</span></div>
               <div class="flex justify-between text-slate-300"><span>GST (${state.settings.taxPercent || 0}%)</span><span>${formatINR(gst)}</span></div>
               <div class="flex justify-between text-base font-extrabold text-amber-400"><span>Grand Total</span><span>${formatINR(grandTotal)}</span></div>
-              <div class="grid grid-cols-3 gap-2 pt-1">
-                <button id="pos-print-kot-btn" onclick="printCurrentCartKotOnly()" class="py-2.5 px-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Print KOT</button>
-                <button id="pos-save-bill-btn" onclick="submitPosOrder('Completed', { skipPrintPreview: true })" class="py-2.5 px-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs">Save Bill</button>
-                <button id="pos-settle-print-btn" onclick="submitPosOrder('Completed')" class="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Settle &amp; Print (F8)</button>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" onclick="printCurrentCartKotOnly()" class="flex-1 min-w-[95px] py-2.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs text-center">Print KOT</button>
+                <button type="button" onclick="submitPosOrder('Completed', { skipPrintPreview: true })" class="flex-1 min-w-[95px] py-2.5 px-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs text-center">Save Bill</button>
+                <button type="button" onclick="submitPosOrder('Completed')" class="flex-1 min-w-[125px] py-2.5 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs text-center">Settle &amp; Print (F8)</button>
               </div>
             </div>
           </div>
@@ -1724,10 +1679,7 @@
         kotOrderObj._kotNo = kotNo;
         saveState(true);
         openPrintKotForOrder(kotOrderObj, kotNo);
-        showToast(`KOT Token ${kotNo} ready (1 copy)`);
-        if (btSession.connected && btSession.characteristic) {
-          sendOrderToBluetoothSC588(kotOrderObj, 'KOT').catch(() => {});
-        }
+        showToast(`KOT Token ${kotNo} ready`);
       } finally {
         setTimeout(() => { isPrintingNow = false; }, 800);
       }
@@ -1812,8 +1764,6 @@
           state.tablesUpdatedAt = Date.now();
         }
 
-        if (state.settings.simulateOffline) state.offlineQueue.push(newOrder);
-
         state.cart = [];
         state.posCustomerPhone = '';
         state.posCustomerName = '';
@@ -1874,7 +1824,7 @@
       saveState(true);
       renderAll();
       openPrintKotForOrder(ord, kotNo);
-      showToast(`Reprinted ${kotNo} (Total KOT Prints: ${state.kotPrintStats.totalPrints})`);
+      showToast(`Reprinted ${kotNo}`);
     }
 
     function cycleOrderStatus(orderId) {
@@ -2832,7 +2782,7 @@
         if (!canAccessView(state.activeView)) state.activeView = 'dashboard';
       }
       isPosSessionUnlocked = true;
-      saveState(true);
+      saveState(false);
       applySessionGateState();
       document.getElementById('auth-modal').classList.add('hidden');
       renderAll();
@@ -2910,7 +2860,7 @@
         if (data && data.ok) {
           state.authSession = { role: 'Admin', userName: 'Admin', title: 'Owner' };
           isPosSessionUnlocked = true;
-          saveState(true);
+          saveState(false);
           applySessionGateState();
           document.getElementById('auth-modal').classList.add('hidden');
           renderAll();
@@ -2939,7 +2889,7 @@
       });
     }
 
-    async function printActiveReceiptViaBluetoothOrBrowser() {
+    function printActiveReceiptViaBrowser() {
       if (isPrintingNow) return;
       isPrintingNow = true;
       try {
@@ -2993,7 +2943,7 @@
       const is58 = state.settings.paperWidth === '58mm';
       area.style.width = is58 ? '228px' : '300px';
       document.getElementById('modal-paper-label').textContent = is58 ? '58mm' : '80mm';
-      document.getElementById('print-modal-title').textContent = `3-inch (${is58 ? '58mm' : '80mm'}) Wi-Fi / LAN Bill Preview`;
+      document.getElementById('print-modal-title').textContent = `3-inch (${is58 ? '58mm' : '80mm'}) Thermal Bill Preview`;
       document.getElementById('print-modal-action-btn').textContent = 'Print Bill (F8)';
 
       const parsedLines = parseOrderItemLines(order);
@@ -3132,8 +3082,6 @@
         state.selectedDate = todayStr;
         saveState(false);
       }
-      state.settings.firebaseDbUrl = DEFAULT_FIREBASE_DB_URL;
-      state.settings.firebaseRoom = DEFAULT_FIREBASE_ROOM;
       initSyncChannel();
       registerShortcuts();
       renderAll();
