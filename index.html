@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasoi Food Park POS | v2.1 Final</title>
+  <title>Rasoi Food Park POS | v2.2 Final</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -187,7 +187,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v2.1 Final (Today-Only Billing + 1s Auto Sync)</span>
+            <span>v2.2 Final (Today-Only Billing + 1s Auto Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -206,13 +206,13 @@
 
   <div id="toast-banner" class="fixed bottom-14 right-4 z-[70] hidden bg-slate-900 border border-amber-400/60 text-amber-200 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold"></div>
 
-  <!-- 80mm / 58mm Thermal Bill & KOT Print Modal -->
+  <!-- Universal Thermal Bill & KOT Print Modal (Wi-Fi / LAN / Bluetooth / Any Printer) -->
   <div id="print-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
     <div class="card-surface w-full max-w-md p-4 sm:p-5 shadow-2xl my-auto">
       <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
         <div>
-          <h3 id="print-modal-title" class="text-base font-bold text-amber-400">3-inch (80mm) Thermal Bill Preview</h3>
-          <p class="text-[11px] text-slate-400">Ready to print</p>
+          <h3 id="print-modal-title" class="text-base font-bold text-amber-400">Thermal Bill Preview</h3>
+          <p id="print-printer-status" class="text-[11px] text-emerald-300">Mode: Auto (Wi-Fi / LAN / BT / Any)</p>
         </div>
         <button onclick="closePrintModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -222,12 +222,17 @@
         <div id="thermal-print-area" class="bg-white text-slate-900 font-mono text-xs p-3 rounded shadow-md transition-all" style="width: 300px;"></div>
       </div>
       <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <button onclick="togglePaperWidth()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
-          Paper: <span id="modal-paper-label">80mm</span>
-        </button>
         <div class="flex items-center gap-2">
-          <button onclick="closePrintModal()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">Close</button>
-          <button id="print-modal-action-btn" onclick="printActiveReceiptViaBrowser()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Print Bill (F8)</button>
+          <button type="button" onclick="togglePaperWidth()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+            Paper: <span id="modal-paper-label">80mm</span>
+          </button>
+          <button type="button" onclick="connectUniversalBluetoothPrinter()" class="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-semibold text-sky-300">
+            Pair BT
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closePrintModal()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">Close</button>
+          <button id="print-modal-action-btn" type="button" onclick="printActiveReceiptUniversal()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Print Bill (F8)</button>
         </div>
       </div>
     </div>
@@ -321,7 +326,7 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V2_STATE';
-    const STATE_VERSION = 21;
+    const STATE_VERSION = 22;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_V2';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const FIREBASE_ROOM_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app/pos_rooms/RasoiFoodPark2026_v2.json';
@@ -335,6 +340,8 @@
     let isPullingFirebase = false;
     let hasDirtyLocalChanges = false;
     let lastSyncedSignature = '';
+
+    const btUniversal = { device: null, characteristic: null, connected: false, name: '' };
 
     const CATEGORIES = [
       { id: 'Indian Gravy Non Veg', label: 'Indian Gravy Non Veg', accent: 'from-emerald-950/80 to-slate-950' },
@@ -577,11 +584,14 @@
     ];
 
     function createInitialState() {
+      const todayStr = getTodayLocalDateString();
       return {
         version: STATE_VERSION,
         revision: 0,
         activeView: 'dashboard',
-        selectedDate: getTodayLocalDateString(),
+        selectedDate: todayStr,
+        reportFromDate: todayStr,
+        reportToDate: todayStr,
         branch: 'Rasoi Food Park (Main)',
         chartRange: 'Today',
         selectedCategory: 'All',
@@ -636,6 +646,8 @@
           gstin: '19AABCM4821K1Z5',
           taxPercent: 0,
           paperWidth: '80mm',
+          printerType: 'Auto (Wi-Fi / LAN / BT / Any)',
+          feedLines: 3,
           lastBackupLabel: 'Ready'
         }
       };
@@ -738,7 +750,7 @@
       } else {
         document.body.classList.remove('pos-locked');
         if (closeBtn) closeBtn.classList.remove('hidden');
-        if (cancelBtn) cancelBtn.classList.remove('hidden');
+        if (cancelBtn) closeBtn.classList.remove('hidden');
       }
     }
 
@@ -760,6 +772,8 @@
             ...parsed,
             version: STATE_VERSION,
             revision: Number(parsed.revision) || 0,
+            reportFromDate: parsed.reportFromDate || base.reportFromDate,
+            reportToDate: parsed.reportToDate || base.reportToDate,
             menu: (Array.isArray(parsed.menu) && parsed.menu.length > 0) ? parsed.menu : DEFAULT_MS_CAFE_MENU.map(m => ({ ...m })),
             orders: Array.isArray(parsed.orders) ? deduplicateOrdersList(parsed.orders) : [],
             authSession: { ...base.authSession, ...(parsed.authSession || {}) },
@@ -1004,6 +1018,8 @@
       const keepCurrentSession = { ...state.authSession };
       const keepActiveView = state.activeView;
       const keepSelectedDate = state.selectedDate || getTodayLocalDateString();
+      const keepFromDate = state.reportFromDate || getTodayLocalDateString();
+      const keepToDate = state.reportToDate || getTodayLocalDateString();
       const keepCart = [...state.cart];
       const localTablesTs = Number(state.tablesUpdatedAt) || 0;
       const remoteTablesTs = Number(remote.tablesUpdatedAt) || 0;
@@ -1020,6 +1036,8 @@
         version: STATE_VERSION,
         revision: nextRev,
         selectedDate: keepSelectedDate,
+        reportFromDate: keepFromDate,
+        reportToDate: keepToDate,
         orders: nextOrders,
         tables: resolvedTables,
         tablesUpdatedAt: Math.max(localTablesTs, remoteTablesTs),
@@ -2261,26 +2279,51 @@
     function setReportPeriodFilter(period) {
       reportPeriodFilter = period;
       if (period === 'Daily') {
-        state.selectedDate = getTodayLocalDateString();
+        const todayStr = getTodayLocalDateString();
+        state.selectedDate = todayStr;
+        state.reportFromDate = todayStr;
+        state.reportToDate = todayStr;
       }
       renderAll();
     }
 
-    function handleCustomizeDateInput(val) {
-      if (!val) return;
-      reportPeriodFilter = 'Customize Date';
-      state.selectedDate = val;
+    function handleRangeFromChange(val) {
+      const todayStr = getTodayLocalDateString();
+      state.reportFromDate = val || todayStr;
+      if (!state.reportToDate || state.reportToDate < state.reportFromDate) {
+        state.reportToDate = state.reportFromDate;
+      }
+      reportPeriodFilter = 'Custom Range';
       saveState(false);
       renderAll();
     }
 
+    function handleRangeToChange(val) {
+      const todayStr = getTodayLocalDateString();
+      state.reportToDate = val || todayStr;
+      if (!state.reportFromDate || state.reportFromDate > state.reportToDate) {
+        state.reportFromDate = state.reportToDate;
+      }
+      reportPeriodFilter = 'Custom Range';
+      saveState(false);
+      renderAll();
+    }
+
+    function isDateWithinRange(dStr, fromD, toD) {
+      const dt = dStr || getTodayLocalDateString();
+      if (fromD && dt < fromD) return false;
+      if (toD && dt > toD) return false;
+      return true;
+    }
+
     function getFilteredReportData() {
       const todayStr = getTodayLocalDateString();
-      const targetDate = reportPeriodFilter === 'Daily' ? todayStr : (state.selectedDate || todayStr);
+      const fromD = reportPeriodFilter === 'Daily' ? todayStr : (state.reportFromDate || todayStr);
+      const toD = reportPeriodFilter === 'Daily' ? todayStr : (state.reportToDate || fromD);
 
-      const orders = deduplicateOrdersList((state.orders || []).filter(o => (o.date || todayStr) === targetDate));
-      const expenses = (state.expenses || []).filter(e => (e.date || todayStr) === targetDate);
-      const purchases = (state.purchases || []).filter(p => (p.date || todayStr) === targetDate);
+      const orders = deduplicateOrdersList((state.orders || []).filter(o => isDateWithinRange(o.date, fromD, toD)));
+      const expenses = (state.expenses || []).filter(e => isDateWithinRange(e.date, fromD, toD));
+      const purchases = (state.purchases || []).filter(p => isDateWithinRange(p.date, fromD, toD));
 
       let totalSales = 0, cashTotal = 0, onlineTotal = 0, estProfit = 0;
       orders.forEach(o => {
@@ -2295,11 +2338,12 @@
       const purSum = purchases.reduce((s, p) => s + (Number(p.amount) || 0), 0);
       const netProfit = estProfit - expSum;
 
-      const scopeLabel = reportPeriodFilter === 'Customize Date'
-        ? `Customize Date (${targetDate})`
-        : `Daily (${targetDate})`;
+      const rangeTag = fromD === toD ? fromD : `${fromD} to ${toD}`;
+      const scopeLabel = reportPeriodFilter === 'Custom Range'
+        ? `Custom Range (${rangeTag})`
+        : `Daily (${rangeTag})`;
 
-      return { orders, targetDate, totalSales, cashTotal, onlineTotal, expSum, purSum, netProfit, scopeLabel };
+      return { orders, fromD, toD, rangeTag, totalSales, cashTotal, onlineTotal, expSum, purSum, netProfit, scopeLabel };
     }
 
     function downloadReportExcelCsv() {
@@ -2317,17 +2361,17 @@
         ['Net Profit', rep.netProfit],
         [],
         ['Date', 'Order #', 'Type', 'Table', 'Customer', 'Phone', 'Payment', 'Items', 'Time', 'Amount', 'Status'],
-        ...rep.orders.map(o => [o.date || rep.targetDate, o.id, o.type, o.table, o.customerName || '', o.customerPhone || '', o.payment, o.items, o.time, o.amount, o.status])
+        ...rep.orders.map(o => [o.date || rep.fromD, o.id, o.type, o.table, o.customerName || '', o.customerPhone || '', o.payment, o.items, o.time, o.amount, o.status])
       ];
       const csvContent = rows.map(r => r.map(csvEscape).join(',')).join('\n');
       const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `RASOI_FOOD_PARK_REPORT_${rep.targetDate}.csv`;
+      a.download = `RASOI_FOOD_PARK_REPORT_${rep.rangeTag.replace(/[^a-zA-Z0-9_-]/g, '_')}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`Excel report (.csv) downloaded for ${rep.targetDate}`);
+      showToast(`Excel report (.csv) downloaded for ${rep.rangeTag}`);
     }
 
     function downloadReportPdf() { window.print(); }
@@ -2340,20 +2384,22 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-bold text-white">Sales, Payment &amp; Profit Reports (${rep.scopeLabel})</h2>
-              <p class="text-xs text-slate-400">View previous or any customized date's full breakdown (Billing is locked to Today: ${todayStr}).</p>
+              <p class="text-xs text-slate-400">Select From Date &amp; To Date (e.g. 5 to 11) to view total sales &amp; export Excel/PDF (Billing is locked to Today: ${todayStr}).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <div class="inline-flex rounded-xl bg-[#090f1c] p-1 border border-slate-700 text-xs items-center gap-1">
+              <div class="inline-flex flex-wrap rounded-xl bg-[#090f1c] p-1 border border-slate-700 text-xs items-center gap-1.5">
                 <button type="button" onclick="setReportPeriodFilter('Daily')" class="px-3 py-1 rounded-lg font-bold transition ${reportPeriodFilter === 'Daily' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'}">Daily</button>
-                <button type="button" onclick="setReportPeriodFilter('Customize Date')" class="px-3 py-1 rounded-lg font-bold transition ${reportPeriodFilter === 'Customize Date' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'}">Customize Date</button>
-                <input id="report-custom-date-input" type="date" value="${rep.targetDate}" onchange="handleCustomizeDateInput(this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-amber-300 font-semibold focus:outline-none" />
+                <span class="text-slate-400 px-1 font-semibold">From:</span>
+                <input id="report-from-date-input" type="date" value="${rep.fromD}" onchange="handleRangeFromChange(this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-amber-300 font-semibold focus:outline-none" />
+                <span class="text-slate-400 px-1 font-semibold">To:</span>
+                <input id="report-to-date-input" type="date" value="${rep.toD}" onchange="handleRangeToChange(this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-amber-300 font-semibold focus:outline-none" />
               </div>
               <button type="button" onclick="downloadReportExcelCsv()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Download Excel</button>
               <button type="button" onclick="downloadReportPdf()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Download PDF</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-            <div class="card-elevated p-3.5"><div class="text-slate-400">Gross Sales (${rep.targetDate})</div><div class="text-xl font-extrabold text-emerald-400 mt-1">${formatINR(rep.totalSales)}</div></div>
+            <div class="card-elevated p-3.5"><div class="text-slate-400">Gross Sales (${rep.rangeTag})</div><div class="text-xl font-extrabold text-emerald-400 mt-1">${formatINR(rep.totalSales)}</div></div>
             <div class="card-elevated p-3.5"><div class="text-slate-400">Total Cash</div><div class="text-xl font-extrabold text-sky-300 mt-1">${formatINR(rep.cashTotal)}</div></div>
             <div class="card-elevated p-3.5"><div class="text-slate-400">Total Online (UPI/Card)</div><div class="text-xl font-extrabold text-amber-300 mt-1">${formatINR(rep.onlineTotal)}</div></div>
             <div class="card-elevated p-3.5"><div class="text-slate-400">Purchases + Expenses</div><div class="text-xl font-extrabold text-rose-400 mt-1">${formatINR(rep.purSum + rep.expSum)}</div></div>
@@ -2782,16 +2828,45 @@
 
     function renderSettingsView() {
       const admin = isAdminRole();
+      const pType = state.settings.printerType || 'Auto (Wi-Fi / LAN / BT / Any)';
       return `
         <div class="card-surface p-4 sm:p-6 space-y-5 max-w-4xl">
-          <div><h2 class="text-base sm:text-lg font-bold text-white">Settings &amp; Export / Import</h2><p class="text-xs text-slate-400">Restaurant profile, receipt header info, JSON/Excel/PDF export-import, and passwords.</p></div>
+          <div><h2 class="text-base sm:text-lg font-bold text-white">Settings &amp; Universal Printer</h2><p class="text-xs text-slate-400">Restaurant profile, Wi-Fi / LAN / Bluetooth / Any printer settings, JSON/Excel/PDF export-import, and passwords.</p></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div><label class="text-slate-400 block mb-1">Restaurant Name</label><input id="set-cafe-name" type="text" value="${state.settings.cafeName}" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">Receipt Phone / Contact (Optional)</label><input id="set-cafe-phone" type="text" value="${state.settings.phone || ''}" placeholder="e.g. +91 98300 XXXXX" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">Receipt Address / Location (Optional)</label><input id="set-cafe-address" type="text" value="${state.settings.address || ''}" placeholder="e.g. Rasoi Food Park" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">GSTIN</label><input id="set-gstin" type="text" value="${state.settings.gstin}" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
             <div><label class="text-slate-400 block mb-1">Tax / GST (%)</label><input id="set-tax" type="number" value="${state.settings.taxPercent}" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" /></div>
-            <div><label class="text-slate-400 block mb-1">Thermal Printer Width</label><select id="set-paper" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white"><option value="80mm" ${state.settings.paperWidth === '80mm' ? 'selected' : ''}>3-inch (80mm) Wi-Fi / LAN Thermal Receipt</option><option value="58mm" ${state.settings.paperWidth === '58mm' ? 'selected' : ''}>58mm Thermal Receipt</option></select></div>
+            <div><label class="text-slate-400 block mb-1">Thermal Printer Width</label><select id="set-paper" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white"><option value="80mm" ${state.settings.paperWidth === '80mm' ? 'selected' : ''}>3-inch (80mm) Thermal Receipt</option><option value="58mm" ${state.settings.paperWidth === '58mm' ? 'selected' : ''}>58mm Thermal Receipt</option></select></div>
+          </div>
+
+          <div class="card-elevated p-4 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-amber-400 text-sm">Auto Universal Printer Settings (Wi-Fi / LAN / Bluetooth / Any)</div>
+                <div id="settings-bt-status" class="text-[11px] text-slate-300 mt-0.5">Bluetooth: ${btUniversal.connected ? 'Connected (' + btUniversal.name + ')' : 'Ready (Auto fallback to Wi-Fi / LAN / Print Dialog)'}</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="connectUniversalBluetoothPrinter()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold">Connect Bluetooth</button>
+                <button type="button" onclick="sendUniversalTestPrint()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">Auto Test Print</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-slate-400 block mb-1">Printer Connection Mode</label>
+                <select id="set-printer-type" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white">
+                  <option value="Auto (Wi-Fi / LAN / BT / Any)" ${pType === 'Auto (Wi-Fi / LAN / BT / Any)' ? 'selected' : ''}>Auto (Wi-Fi / LAN / BT / Any)</option>
+                  <option value="Wi-Fi / LAN Thermal" ${pType === 'Wi-Fi / LAN Thermal' ? 'selected' : ''}>Wi-Fi / LAN Thermal</option>
+                  <option value="Bluetooth Thermal (SC588 / MTP-2)" ${pType === 'Bluetooth Thermal (SC588 / MTP-2)' ? 'selected' : ''}>Bluetooth Thermal (SC588 / MTP-2)</option>
+                  <option value="Any Standard / USB / Browser Printer" ${pType === 'Any Standard / USB / Browser Printer' ? 'selected' : ''}>Any Standard / USB / Browser Printer</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-slate-400 block mb-1">Feed Lines After Print</label>
+                <input id="set-feed-lines" type="number" min="1" max="8" value="${state.settings.feedLines || 3}" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2 text-white" />
+              </div>
+            </div>
           </div>
 
           <div class="card-elevated p-4 space-y-3 text-xs">
@@ -2829,6 +2904,10 @@
       state.settings.gstin = document.getElementById('set-gstin').value.trim();
       state.settings.taxPercent = Number(document.getElementById('set-tax').value) || 0;
       state.settings.paperWidth = document.getElementById('set-paper').value;
+      const pTypeEl = document.getElementById('set-printer-type');
+      const feedEl = document.getElementById('set-feed-lines');
+      if (pTypeEl) state.settings.printerType = pTypeEl.value;
+      if (feedEl) state.settings.feedLines = Math.max(1, Math.min(8, Number(feedEl.value) || 3));
       if (isAdminRole()) {
         const admEl = document.getElementById('set-admin-pass');
         const stfEl = document.getElementById('set-staff-pass');
@@ -2836,6 +2915,68 @@
         if (stfEl) state.authCredentials.staffPassword = stfEl.value.trim();
       }
       saveState(true); renderAll(); showToast('Settings saved');
+    }
+
+    async function connectUniversalBluetoothPrinter() {
+      if (!navigator.bluetooth) {
+        showToast('Bluetooth not supported in this browser — Wi-Fi/LAN/Print Dialog ready');
+        return;
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2']
+        });
+        const server = await device.gatt.connect();
+        const services = await server.getPrimaryServices();
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+              btUniversal.device = device;
+              btUniversal.characteristic = ch;
+              btUniversal.connected = true;
+              btUniversal.name = device.name || 'Bluetooth Printer';
+              const st = document.getElementById('settings-bt-status');
+              if (st) st.textContent = `Bluetooth: Connected (${btUniversal.name})`;
+              showToast(`Connected to ${btUniversal.name}`);
+              return;
+            }
+          }
+        }
+        showToast('Paired device — using system/Wi-Fi print dialog');
+      } catch (e) {
+        showToast('Bluetooth selection cancelled — Wi-Fi/LAN/Print Dialog ready');
+      }
+    }
+
+    async function sendUniversalTestPrint() {
+      const sample = lastPrintedOrder || state.orders[0] || {
+        id: '#TEST',
+        type: 'Dine In',
+        table: 'T1',
+        payment: 'Cash',
+        items: 'Chicken Biryani x1',
+        itemLines: [{ name: 'Chicken Biryani', qty: 1, rate: 170, amount: 170 }],
+        subtotal: 170,
+        gst: 0,
+        amount: 170,
+        time: 'Now',
+        date: getTodayLocalDateString()
+      };
+      openPrintBillForOrder(sample);
+      if (btUniversal.connected && btUniversal.characteristic) {
+        try {
+          const enc = new TextEncoder();
+          const lines = `\x1b\x40${state.settings.cafeName || 'Rasoi Food Park'}\nPrinter Test OK\n${sample.id} - Rs.${sample.amount}\n\n\n`;
+          const bytes = enc.encode(lines);
+          if (btUniversal.characteristic.writeWithoutResponse) await btUniversal.characteristic.writeWithoutResponse(bytes);
+          else await btUniversal.characteristic.writeValue(bytes);
+          showToast(`Test print sent to ${btUniversal.name}`);
+          return;
+        } catch (e) {}
+      }
+      setTimeout(() => { try { window.print(); } catch (e) {} }, 120);
     }
 
     function openAuthModal() {
@@ -2986,10 +3127,22 @@
       });
     }
 
-    function printActiveReceiptViaBrowser() {
+    async function printActiveReceiptUniversal() {
       if (isPrintingNow) return;
       isPrintingNow = true;
       try {
+        if (btUniversal.connected && btUniversal.characteristic && lastPrintedOrder) {
+          try {
+            const enc = new TextEncoder();
+            const feed = '\n'.repeat(Math.max(1, Number(state.settings.feedLines) || 3));
+            const rawText = `\x1b\x40${state.settings.cafeName || 'Rasoi Food Park'}\nBill: ${lastPrintedOrder.id} (${lastPrintedOrder.date || ''})\n${lastPrintedOrder.items}\nTOTAL: Rs.${lastPrintedOrder.amount}${feed}`;
+            const bytes = enc.encode(rawText);
+            if (btUniversal.characteristic.writeWithoutResponse) await btUniversal.characteristic.writeWithoutResponse(bytes);
+            else await btUniversal.characteristic.writeValue(bytes);
+            showToast(`Printed via Bluetooth (${btUniversal.name})`);
+            return;
+          } catch (e) {}
+        }
         window.print();
       } finally {
         setTimeout(() => { isPrintingNow = false; }, 900);
@@ -3194,6 +3347,8 @@
     window.addEventListener('DOMContentLoaded', async () => {
       const todayStr = getTodayLocalDateString();
       state.selectedDate = todayStr;
+      if (!state.reportFromDate) state.reportFromDate = todayStr;
+      if (!state.reportToDate) state.reportToDate = todayStr;
       saveState(false);
       lastSyncedSignature = computeStateSignature(state);
       initSyncChannel();
