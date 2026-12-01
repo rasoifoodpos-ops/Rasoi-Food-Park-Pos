@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasoi Food Park POS | v2.5 Final</title>
+  <title>Rasoi Food Park POS | v2.7 Final</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -187,7 +187,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v2.5 Final (Today Bill + 1s Auto Sync)</span>
+            <span>v2.7 Final (Today Bill + 1s Auto Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -275,7 +275,7 @@
         </div>
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
           <button id="auth-modal-cancel-btn" onclick="closeAuthModal()" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">Cancel</button>
-          <button onclick="submitRoleLogin()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Unlock Session</button>
+          <button type="button" onclick="submitRoleLogin()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">Unlock Session</button>
         </div>
       </div>
 
@@ -284,7 +284,7 @@
           <label class="text-slate-400 block mb-1">Gmail Address</label>
           <div class="flex gap-2">
             <input id="auth-otp-email" type="email" value="jibonsathi1983@gmail.com" placeholder="Enter Gmail address" class="flex-1 bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
-            <button id="send-otp-btn" onclick="requestGmailOtpForLogin()" class="px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold shrink-0">Send OTP</button>
+            <button id="send-otp-btn" type="button" onclick="requestGmailOtpForLogin()" class="px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold shrink-0 cursor-pointer">Send OTP</button>
           </div>
           <div id="auth-otp-status" class="text-[11px] text-emerald-300 mt-1"></div>
         </div>
@@ -293,7 +293,7 @@
           <input id="auth-otp-code" type="text" maxlength="6" placeholder="Enter 6-digit OTP from Gmail" onkeydown="if(event.key==='Enter') verifyGmailOtpAndUnlock()" class="w-full bg-[#090f1c] border border-slate-700 rounded-xl px-3 py-2.5 text-white tracking-widest font-bold" />
         </div>
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-          <button onclick="verifyGmailOtpAndUnlock()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Verify OTP &amp; Unlock</button>
+          <button type="button" onclick="verifyGmailOtpAndUnlock()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">Verify OTP &amp; Unlock</button>
         </div>
       </div>
     </div>
@@ -326,7 +326,7 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V2_STATE';
-    const STATE_VERSION = 25;
+    const STATE_VERSION = 27;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_V2';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const FIREBASE_ROOM_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app/pos_rooms/RasoiFoodPark2026_v2.json';
@@ -750,6 +750,7 @@
         if (cancelBtn) cancelBtn.classList.add('hidden');
       } else {
         document.body.classList.remove('pos-locked');
+        if (modal) modal.classList.add('hidden');
         if (closeBtn) closeBtn.classList.remove('hidden');
         if (cancelBtn) cancelBtn.classList.remove('hidden');
       }
@@ -1089,11 +1090,11 @@
       if (!authModal || authModal.classList.contains('hidden')) return;
       const staffSel = document.getElementById('auth-staff-member');
       const prevSelected = staffSel ? staffSel.value : '';
-      const activeStaff = state.staff.filter(s => s.active !== false);
+      const activeStaff = (state.staff || []).filter(s => s.active !== false);
       if (staffSel) {
         staffSel.innerHTML = activeStaff.length
           ? activeStaff.map(s => `<option value="${s.name}">${s.name} — ${s.role}</option>`).join('')
-          : `<option value="">No active staff added yet</option>`;
+          : `<option value="">Default Staff (Counter)</option>`;
         if (prevSelected && activeStaff.some(s => s.name === prevSelected)) {
           staffSel.value = prevSelected;
         }
@@ -2321,25 +2322,23 @@
       const expenses = (state.expenses || []).filter(e => isDateWithinRange(e.date, fromD, toD));
       const purchases = (state.purchases || []).filter(p => isDateWithinRange(p.date, fromD, toD));
 
-      let totalSales = 0, cashTotal = 0, onlineTotal = 0, estProfit = 0;
+      let totalSales = 0, cashTotal = 0, onlineTotal = 0;
       orders.forEach(o => {
         const amt = Number(o.amount) || 0;
         totalSales += amt;
-        estProfit += Math.round(amt * 0.26);
         if (o.payment === 'Cash') cashTotal += amt;
         else if (o.payment === 'UPI' || o.payment === 'Card') onlineTotal += amt;
       });
 
       const expSum = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
       const purSum = purchases.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const netProfit = estProfit - expSum;
 
       const rangeTag = fromD === toD ? fromD : `${fromD} to ${toD}`;
       const scopeLabel = reportPeriodFilter === 'Custom Range'
         ? `Custom Range (${rangeTag})`
         : `Daily (${rangeTag})`;
 
-      return { orders, fromD, toD, rangeTag, totalSales, cashTotal, onlineTotal, expSum, purSum, netProfit, scopeLabel };
+      return { orders, fromD, toD, rangeTag, totalSales, cashTotal, onlineTotal, expSum, purSum, scopeLabel };
     }
 
     function downloadReportExcelCsv() {
@@ -2354,7 +2353,6 @@
         ['Total Orders', rep.orders.length],
         ['Total Purchases', rep.purSum],
         ['Total Expenses', rep.expSum],
-        ['Net Profit', rep.netProfit],
         [],
         ['Date', 'Order #', 'Type', 'Table', 'Customer', 'Phone', 'Payment', 'Items', 'Time', 'Amount', 'Status'],
         ...rep.orders.map(o => [o.date || rep.fromD, o.id, o.type, o.table, o.customerName || '', o.customerPhone || '', o.payment, o.items, o.time, o.amount, o.status])
@@ -2394,12 +2392,11 @@
               <button type="button" onclick="downloadReportPdf()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Download PDF</button>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div class="card-elevated p-3.5"><div class="text-slate-400">Today Bill (${rep.rangeTag})</div><div class="text-xl font-extrabold text-emerald-400 mt-1">${formatINR(rep.totalSales)}</div></div>
             <div class="card-elevated p-3.5"><div class="text-slate-400">Total Cash</div><div class="text-xl font-extrabold text-sky-300 mt-1">${formatINR(rep.cashTotal)}</div></div>
             <div class="card-elevated p-3.5"><div class="text-slate-400">Total Online (UPI/Card)</div><div class="text-xl font-extrabold text-amber-300 mt-1">${formatINR(rep.onlineTotal)}</div></div>
             <div class="card-elevated p-3.5"><div class="text-slate-400">Purchases + Expenses</div><div class="text-xl font-extrabold text-rose-400 mt-1">${formatINR(rep.purSum + rep.expSum)}</div></div>
-            <div class="card-elevated p-3.5"><div class="text-slate-400">Net Profit</div><div class="text-xl font-extrabold text-white mt-1">${formatINR(rep.netProfit)}</div></div>
           </div>
         </div>
       `;
@@ -2992,10 +2989,10 @@
     function openAuthModal() {
       document.getElementById('auth-role-select').value = state.authSession.role || 'Admin';
       const staffSel = document.getElementById('auth-staff-member');
-      const activeStaff = state.staff.filter(s => s.active !== false);
+      const activeStaff = (state.staff || []).filter(s => s.active !== false);
       staffSel.innerHTML = activeStaff.length
         ? activeStaff.map(s => `<option value="${s.name}">${s.name} — ${s.role}</option>`).join('')
-        : `<option value="">No active staff added yet</option>`;
+        : `<option value="">Default Staff (Counter)</option>`;
       document.getElementById('auth-password-input').value = '';
       onAuthRoleChange();
       applySessionGateState();
@@ -3021,12 +3018,16 @@
         state.authSession = { role: 'Admin', userName: 'Admin', title: 'Owner' };
       } else {
         const chosenName = document.getElementById('auth-staff-member').value;
-        const memberObj = state.staff.find(s => s.name === chosenName);
-        if (!memberObj) { showToast('Select a valid active staff member'); return; }
-        if (memberObj.active === false) { showToast('This staff login is blocked by Admin'); return; }
-        const expectedPass = (memberObj.password && memberObj.password.trim()) ? memberObj.password.trim() : getStaffPasswordValue();
-        if (pwd !== expectedPass) { showToast('Wrong Staff password'); return; }
-        state.authSession = { role: 'Staff', userName: memberObj.name, title: memberObj.role };
+        const memberObj = (state.staff || []).find(s => s.name === chosenName);
+        if (memberObj) {
+          if (memberObj.active === false) { showToast('This staff login is blocked by Admin'); return; }
+          const expectedPass = (memberObj.password && memberObj.password.trim()) ? memberObj.password.trim() : getStaffPasswordValue();
+          if (pwd !== expectedPass) { showToast('Wrong Staff password'); return; }
+          state.authSession = { role: 'Staff', userName: memberObj.name, title: memberObj.role };
+        } else {
+          if (pwd !== getStaffPasswordValue()) { showToast('Wrong Staff password (default: staff123)'); return; }
+          state.authSession = { role: 'Staff', userName: 'Staff', title: 'Counter' };
+        }
         if (!canAccessView(state.activeView)) state.activeView = 'dashboard';
       }
       isPosSessionUnlocked = true;
