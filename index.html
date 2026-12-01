@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasoi Food Park POS | v3.1 Final</title>
+  <title>Rasoi Food Park POS | v3.0 Final</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -87,25 +87,99 @@
     }
     body.pos-locked #pos-app-root { filter: blur(8px); pointer-events: none; user-select: none; }
     #direct-print-sheet { display: none; }
+
+    /* Receipt preview: screen-only presentation. */
+    .receipt-root {
+      box-sizing: border-box;
+      width: 100%;
+      color: #000;
+      background: #fff;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10px;
+      line-height: 1.28;
+      overflow-wrap: anywhere;
+    }
+    .receipt-center { text-align: center; }
+    .receipt-brand { font-size: 15px; line-height: 1.2; font-weight: 800; letter-spacing: .35px; text-transform: uppercase; }
+    .receipt-muted { font-size: 9px; }
+    .receipt-rule { border: 0; border-top: 1px dashed #333; margin: 5px 0; }
+    .receipt-meta { display: flex; justify-content: space-between; gap: 5px; margin: 2px 0; }
+    .receipt-items-head, .receipt-item-row {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) 7mm 14mm 15mm;
+      column-gap: 1mm;
+      align-items: start;
+    }
+    .receipt-items-head { font-weight: 800; border-bottom: 1px solid #222; padding: 3px 0; }
+    .receipt-item-row { padding: 3px 0; border-bottom: 1px dotted #aaa; }
+    .receipt-item-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .receipt-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .receipt-total-row { display:flex; justify-content:space-between; gap:6px; padding:2px 0; }
+    .receipt-grand { font-size: 14px; font-weight: 900; border-top: 2px solid #111; margin-top: 4px; padding-top: 5px; }
+    .kot-item-row { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px dotted #999; font-size:12px; font-weight:700; }
+    .kot-item-name { min-width:0; overflow-wrap:anywhere; }
+
     @media print {
-      @page { margin: 0mm; }
-      #pos-app-root, #print-modal, #auth-modal, #bill-delete-approval-modal, #toast-banner {
-        display: none !important;
-      }
-      body {
-        background: #ffffff !important;
-        color: #000000 !important;
+      @page { margin: 0; }
+      html, body {
+        width: auto !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
+        overflow: visible !important;
       }
-      #direct-print-sheet {
+      /* Print ONLY the dedicated receipt sheet. This prevents app controls,
+         preview headings and the rest of the dashboard becoming extra pages. */
+      body:not(.report-print-mode) > *:not(#direct-print-sheet) { display: none !important; }
+      body.report-print-mode > #direct-print-sheet { display: none !important; }
+      body.report-print-mode > #pos-app-root { display: block !important; filter: none !important; }
+      body.report-print-mode #sidebar,
+      body.report-print-mode header,
+      body.report-print-mode footer,
+      body.report-print-mode #toast-banner,
+      body.report-print-mode #print-modal,
+      body.report-print-mode #auth-modal,
+      body.report-print-mode #bill-delete-approval-modal { display: none !important; }
+      body.report-print-mode #view-container {
+        display: block !important; width: 100% !important; max-width: none !important;
+        padding: 0 !important; margin: 0 !important; color: #111 !important;
+        background: #fff !important;
+      }
+      body.report-print-mode #view-container * {
+        color: #111 !important; box-shadow: none !important; text-shadow: none !important;
+        -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+      }
+      body:not(.report-print-mode) #direct-print-sheet {
         display: block !important;
-        background: #ffffff !important;
-        color: #000000 !important;
-        font-family: 'Courier New', Courier, monospace !important;
+        position: static !important;
+        width: var(--receipt-paper-width, 76mm) !important;
+        max-width: var(--receipt-paper-width, 76mm) !important;
         margin: 0 !important;
-        padding: 0 !important;
+        padding: 0 1mm !important;
+        background: #fff !important;
+        color: #000 !important;
+        font-family: Arial, Helvetica, sans-serif !important;
+        font-size: 10px !important;
+        line-height: 1.25 !important;
+        box-sizing: border-box !important;
+        page-break-before: avoid !important;
+        page-break-after: avoid !important;
+        break-before: avoid-page !important;
+        break-after: avoid-page !important;
       }
+      #direct-print-sheet * {
+        color: #000 !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .receipt-root { width:100% !important; }
+      .receipt-item-row, .kot-item-row { break-inside: avoid !important; page-break-inside: avoid !important; }
     }
   </style>
 </head>
@@ -196,7 +270,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v3.1 Final (Today Bill + 1s Auto Sync)</span>
+            <span>v3.0 Final (Today Bill + 1s Auto Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -228,7 +302,7 @@
         </button>
       </div>
       <div id="print-modal-preview-box" class="flex justify-center bg-[#070b14] p-4 rounded-xl border border-slate-800 overflow-x-auto">
-        <div id="thermal-print-area" class="bg-white text-slate-900 font-mono text-xs p-2 rounded shadow-md transition-all" style="width: 272px;"></div>
+        <div id="thermal-print-area" class="bg-white text-slate-900 font-mono text-xs p-3 rounded shadow-md transition-all" style="width: 300px;"></div>
       </div>
       <div id="print-modal-footer" class="mt-4 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -332,7 +406,7 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V2_STATE';
-    const STATE_VERSION = 31;
+    const STATE_VERSION = 30;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_V2';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const FIREBASE_ROOM_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app/pos_rooms/RasoiFoodPark2026_v2.json';
@@ -2374,7 +2448,13 @@
       showToast(`Excel report (.csv) downloaded for ${rep.rangeTag}`);
     }
 
-    function downloadReportPdf() { window.print(); }
+    function downloadReportPdf() {
+      document.body.classList.add('report-print-mode');
+      const cleanup = () => document.body.classList.remove('report-print-mode');
+      window.addEventListener('afterprint', cleanup, { once: true });
+      window.print();
+      setTimeout(cleanup, 5000);
+    }
 
     function renderReportsView() {
       const rep = getFilteredReportData();
@@ -3133,21 +3213,36 @@
       });
     }
 
+    let _lastPrintStartedAt = 0;
     function printActiveReceiptUniversal() {
-      if (isPrintingNow) return;
+      const now = Date.now();
+      if (isPrintingNow || (now - _lastPrintStartedAt) < 900) return;
       const sheet = document.getElementById('direct-print-sheet');
       const area = document.getElementById('thermal-print-area');
-      if (!sheet || !area) return;
+      if (!sheet || !area || !area.innerHTML.trim()) return;
+
       const is58 = state.settings.paperWidth === '58mm';
-      const wPx = is58 ? '192px' : '260px';
-      sheet.style.width = wPx;
-      sheet.innerHTML = `<div style="width:${wPx};color:#000;background:#fff;font-family:'Courier New',Courier,monospace;font-size:10px;line-height:1.25;">${area.innerHTML}</div>`;
+      const paperWidth = is58 ? '56mm' : '76mm';
+      document.documentElement.style.setProperty('--receipt-paper-width', paperWidth);
+      sheet.style.setProperty('--receipt-paper-width', paperWidth);
+      sheet.style.width = paperWidth;
+      sheet.innerHTML = `<div class="receipt-root" style="width:${paperWidth};">${area.innerHTML}</div>`;
+
       isPrintingNow = true;
+      _lastPrintStartedAt = now;
+      const releasePrintLock = () => {
+        isPrintingNow = false;
+        window.removeEventListener('afterprint', releasePrintLock);
+      };
+      window.addEventListener('afterprint', releasePrintLock, { once: true });
       try {
+        // One print invocation per user action. Copies are controlled by the printer driver.
         window.print();
-      } finally {
-        setTimeout(() => { isPrintingNow = false; }, 1200);
+      } catch (err) {
+        releasePrintLock();
+        showToast('Print dialog could not be opened');
       }
+      setTimeout(releasePrintLock, 5000);
     }
 
     function openPrintKotForOrder(order, kotNo) {
@@ -3155,31 +3250,26 @@
       lastPrintedOrder = { ...order, _kotNo: kotNo };
       const area = document.getElementById('thermal-print-area');
       const is58 = state.settings.paperWidth === '58mm';
-      area.style.width = is58 ? '196px' : '272px';
+      area.style.width = is58 ? '228px' : '300px';
       document.getElementById('modal-paper-label').textContent = is58 ? '58mm' : '80mm';
       document.getElementById('print-modal-title').textContent = `KOT Token (${kotNo} • ${is58 ? '58mm' : '80mm'})`;
       document.getElementById('print-modal-action-btn').textContent = 'Print KOT';
       const parsedLines = parseOrderItemLines(order);
 
       area.innerHTML = `
-        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
-          <div style="font-weight:800;font-size:12px;text-transform:uppercase;">${state.settings.cafeName}</div>
-          <div style="font-weight:700;font-size:10px;margin-top:2px;">KITCHEN ORDER TICKET</div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:10px;">
-          <span>Token: <strong>${kotNo}</strong></span>
-          <span>Order: <strong>${order.id}</strong></span>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:10px;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
-          <span>${order.type} ${order.table !== '-' ? '| ' + order.table : ''}</span>
-          <span>${order.time}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:10px;border-bottom:1px solid #000;padding-bottom:2px;margin-bottom:3px;">
-          <span>ITEM</span>
-          <span>QTY</span>
-        </div>
-        <div style="font-size:10px;">
-          ${parsedLines.map(it => `<div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:2px;"><span style="word-break:break-word;padding-right:4px;">${it.name}</span><span>${it.qty}</span></div>`).join('')}
+        <div class="receipt-root" style="width:${is58 ? '56mm' : '76mm'};">
+          <div class="receipt-center" style="padding-bottom:5px;border-bottom:2px dashed #222;">
+            <div class="receipt-brand">${state.settings.cafeName || 'Rasoi Food Park'}</div>
+            <div class="receipt-muted">KITCHEN ORDER TICKET</div>
+            <div style="font-size:17px;font-weight:900;margin-top:5px;">${kotNo}</div>
+            <div style="font-size:12px;font-weight:800;">${order.type === 'Takeaway' ? 'PICK UP' : (order.type || 'ORDER').toUpperCase()}</div>
+          </div>
+          <div class="receipt-meta" style="margin-top:6px;"><span><b>Order:</b> ${order.id}</span><span><b>Date:</b> ${order.date || getTodayLocalDateString()}</span></div>
+          <div class="receipt-meta"><span><b>${order.table && order.table !== '-' ? 'Table: ' + order.table : (order.type || '')}</b></span><span>${order.time || ''}</span></div>
+          <hr class="receipt-rule" />
+          <div class="receipt-meta" style="font-weight:800;border-bottom:1px solid #222;padding-bottom:4px;"><span>ITEM</span><span>QTY</span></div>
+          ${parsedLines.map(it => `<div class="kot-item-row"><span class="kot-item-name">${it.name}</span><span style="white-space:nowrap;min-width:16px;text-align:right;">${it.qty}</span></div>`).join('')}
+          <div class="receipt-center receipt-muted" style="margin-top:8px;font-weight:700;">PLEASE PREPARE FRESH</div>
         </div>
       `;
 
@@ -3193,7 +3283,7 @@
       lastPrintedOrder = order;
       const area = document.getElementById('thermal-print-area');
       const is58 = state.settings.paperWidth === '58mm';
-      area.style.width = is58 ? '196px' : '272px';
+      area.style.width = is58 ? '228px' : '300px';
       document.getElementById('modal-paper-label').textContent = is58 ? '58mm' : '80mm';
       document.getElementById('print-modal-title').textContent = `Today Bill (${is58 ? '58mm' : '80mm'}) Preview`;
       document.getElementById('print-modal-action-btn').textContent = 'Print Bill (F8)';
@@ -3204,60 +3294,48 @@
       const gstAmt = Math.round(Number(order.gst) || 0);
 
       area.innerHTML = `
-        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
-          <div style="font-weight:800;font-size:12px;text-transform:uppercase;">${state.settings.cafeName}</div>
-          <div style="font-size:9px;">Est. ${state.settings.sinceYear} • Main Branch</div>
-          ${state.settings.address ? `<div style="font-size:9px;">${state.settings.address}</div>` : ''}
-          ${state.settings.phone ? `<div style="font-size:9px;">Tel: ${state.settings.phone}</div>` : ''}
-          ${state.settings.gstin ? `<div style="font-size:9px;">GSTIN: ${state.settings.gstin}</div>` : ''}
-          <div style="font-size:9px;font-weight:700;margin-top:2px;border-top:1px solid #000;padding-top:2px;">TAX INVOICE / RECEIPT</div>
-        </div>
-
-        <div style="font-size:9px;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
-          <div style="display:flex;justify-content:space-between;"><span>Bill: <strong>${order.id}</strong></span><span>Date: ${order.date || getTodayLocalDateString()}</span></div>
-          <div style="display:flex;justify-content:space-between;"><span>Time: ${order.time}</span><span>${order.table !== '-' ? 'Tbl: <strong>' + order.table + '</strong>' : order.type}</span></div>
-          <div style="display:flex;justify-content:space-between;"><span>Type: ${order.type}</span><span>Pay: <strong>${order.payment || 'Cash'}</strong></span></div>
-          ${(order.customerName || order.customerPhone) ? `<div style="margin-top:1px;">Guest: <strong>${order.customerName || 'Walk-in'}</strong> ${order.customerPhone ? '(' + order.customerPhone + ')' : ''}</div>` : ''}
-        </div>
-
-        <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:9px;margin-bottom:4px;">
-          <thead>
-            <tr style="border-bottom:1px solid #000;font-weight:700;">
-              <th style="text-align:left;padding-bottom:2px;">ITEM</th>
-              <th style="width:24px;text-align:center;padding-bottom:2px;">QTY</th>
-              <th style="width:40px;text-align:right;padding-bottom:2px;">RATE</th>
-              <th style="width:46px;text-align:right;padding-bottom:2px;">AMT</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${parsedLines.map(it => {
-              const lineAmt = it.amount > 0 ? it.amount : (Number(it.rate || 0) * Number(it.qty || 1));
-              return `
-                <tr>
-                  <td style="text-align:left;padding:2px 2px 2px 0;word-break:break-word;font-weight:600;">${it.name}</td>
-                  <td style="text-align:center;padding:2px 0;">${it.qty}</td>
-                  <td style="text-align:right;padding:2px 0;">${it.rate > 0 ? formatINR(it.rate) : '-'}</td>
-                  <td style="text-align:right;padding:2px 0;font-weight:700;">${lineAmt > 0 ? formatINR(lineAmt) : '-'}</td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-
-        <div style="border-top:1px dashed #000;padding-top:4px;font-size:10px;">
-          ${gstAmt > 0 ? `
-            <div style="display:flex;justify-content:space-between;"><span>Sub Total</span><span>${formatINR(subAmt)}</span></div>
-            <div style="display:flex;justify-content:space-between;"><span>GST (${state.settings.taxPercent || 0}%)</span><span>${formatINR(gstAmt)}</span></div>
-          ` : ''}
-          <div style="border-top:1px dashed #000;padding-top:3px;margin-top:3px;display:flex;justify-content:space-between;font-weight:800;font-size:11px;">
-            <span>GRAND TOTAL</span>
-            <span>${formatINR(totalAmt)}</span>
+        <div class="receipt-root" style="width:${is58 ? '56mm' : '76mm'};">
+          <div class="receipt-center" style="padding-bottom:5px;border-bottom:2px dashed #222;">
+            <div class="receipt-brand">${state.settings.cafeName || 'Rasoi Food Park'}</div>
+            <div class="receipt-muted">Est. ${state.settings.sinceYear || '2024'} • Main Branch</div>
+            ${state.settings.address ? `<div class="receipt-muted">${state.settings.address}</div>` : ''}
+            ${state.settings.phone ? `<div class="receipt-muted">Tel: ${state.settings.phone}</div>` : ''}
+            ${state.settings.gstin ? `<div class="receipt-muted">GSTIN: ${state.settings.gstin}</div>` : ''}
+            <div style="font-size:10px;font-weight:800;letter-spacing:1px;margin-top:4px;">BILL / RECEIPT</div>
           </div>
-        </div>
 
-        <div style="font-size:9px;text-align:center;margin-top:6px;padding-top:4px;border-top:1px dashed #000;">
-          <div style="font-weight:700;">Thank You for Dining With Us!</div>
-          <div>Please Visit Again</div>
+          <div style="padding:5px 0;border-bottom:1px dashed #333;">
+            <div class="receipt-meta"><span><b>Bill:</b> ${order.id}</span><span><b>Date:</b> ${order.date || getTodayLocalDateString()}</span></div>
+            <div class="receipt-meta"><span><b>Time:</b> ${order.time || ''}</span><span>${order.table && order.table !== '-' ? `<b>Table:</b> ${order.table}` : (order.type || '')}</span></div>
+            <div class="receipt-meta"><span><b>Type:</b> ${order.type || '-'}</span><span><b>Pay:</b> ${order.payment || 'Cash'}</span></div>
+            ${(order.customerName || order.customerPhone) ? `<div style="margin-top:2px;">Guest: <b>${order.customerName || 'Walk-in'}</b> ${order.customerPhone ? '(' + order.customerPhone + ')' : ''}</div>` : ''}
+          </div>
+
+          <div class="receipt-items-head">
+            <span>ITEM</span><span class="receipt-num">QTY</span><span class="receipt-num">PRICE</span><span class="receipt-num">AMOUNT</span>
+          </div>
+          <div>
+            ${parsedLines.map(it => {
+              const qty = Number(it.qty) || 1;
+              const rate = Number(it.rate) || 0;
+              const lineAmt = Number(it.amount) > 0 ? Number(it.amount) : rate * qty;
+              return `<div class="receipt-item-row">
+                <span class="receipt-item-name">${it.name}</span>
+                <span class="receipt-num">${qty}</span>
+                <span class="receipt-num">${rate > 0 ? formatINR(rate) : '-'}</span>
+                <span class="receipt-num" style="font-weight:800;">${lineAmt > 0 ? formatINR(lineAmt) : '-'}</span>
+              </div>`;
+            }).join('')}
+          </div>
+
+          <div style="border-top:1px dashed #333;margin-top:5px;padding-top:4px;">
+            <div class="receipt-total-row"><span>Sub Total</span><b>${formatINR(subAmt)}</b></div>
+            ${gstAmt > 0 ? `<div class="receipt-total-row"><span>GST (${state.settings.taxPercent || 0}%)</span><b>${formatINR(gstAmt)}</b></div>` : ''}
+            <div class="receipt-total-row receipt-grand"><span>GRAND TOTAL</span><span>${formatINR(totalAmt)}</span></div>
+          </div>
+          <div class="receipt-center" style="margin-top:9px;padding-top:5px;border-top:1px dashed #333;font-size:9px;">
+            <b>Thank You for Dining With Us!</b><br />Please Visit Again
+          </div>
         </div>
       `;
 
