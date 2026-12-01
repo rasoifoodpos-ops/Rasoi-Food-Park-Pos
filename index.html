@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasoi Food Park POS | v3.0 Final</title>
+  <title>Rasoi Food Park POS | v3.1 Final</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -88,7 +88,7 @@
     body.pos-locked #pos-app-root { filter: blur(8px); pointer-events: none; user-select: none; }
     #direct-print-sheet { display: none; }
     @media print {
-      @page { margin: 2mm; }
+      @page { margin: 0mm; }
       #pos-app-root, #print-modal, #auth-modal, #bill-delete-approval-modal, #toast-banner {
         display: none !important;
       }
@@ -103,8 +103,8 @@
         background: #ffffff !important;
         color: #000000 !important;
         font-family: 'Courier New', Courier, monospace !important;
-        margin: 0 auto !important;
-        padding: 4px !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
     }
   </style>
@@ -196,7 +196,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v3.0 Final (Today Bill + 1s Auto Sync)</span>
+            <span>v3.1 Final (Today Bill + 1s Auto Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -228,7 +228,7 @@
         </button>
       </div>
       <div id="print-modal-preview-box" class="flex justify-center bg-[#070b14] p-4 rounded-xl border border-slate-800 overflow-x-auto">
-        <div id="thermal-print-area" class="bg-white text-slate-900 font-mono text-xs p-3 rounded shadow-md transition-all" style="width: 300px;"></div>
+        <div id="thermal-print-area" class="bg-white text-slate-900 font-mono text-xs p-2 rounded shadow-md transition-all" style="width: 272px;"></div>
       </div>
       <div id="print-modal-footer" class="mt-4 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -332,7 +332,7 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V2_STATE';
-    const STATE_VERSION = 30;
+    const STATE_VERSION = 31;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_V2';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const FIREBASE_ROOM_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app/pos_rooms/RasoiFoodPark2026_v2.json';
@@ -3139,8 +3139,9 @@
       const area = document.getElementById('thermal-print-area');
       if (!sheet || !area) return;
       const is58 = state.settings.paperWidth === '58mm';
-      sheet.style.width = is58 ? '56mm' : '76mm';
-      sheet.innerHTML = `<div style="width:${is58 ? '56mm' : '76mm'};color:#000;background:#fff;font-family:'Courier New',Courier,monospace;font-size:11px;">${area.innerHTML}</div>`;
+      const wPx = is58 ? '192px' : '260px';
+      sheet.style.width = wPx;
+      sheet.innerHTML = `<div style="width:${wPx};color:#000;background:#fff;font-family:'Courier New',Courier,monospace;font-size:10px;line-height:1.25;">${area.innerHTML}</div>`;
       isPrintingNow = true;
       try {
         window.print();
@@ -3154,31 +3155,31 @@
       lastPrintedOrder = { ...order, _kotNo: kotNo };
       const area = document.getElementById('thermal-print-area');
       const is58 = state.settings.paperWidth === '58mm';
-      area.style.width = is58 ? '228px' : '300px';
+      area.style.width = is58 ? '196px' : '272px';
       document.getElementById('modal-paper-label').textContent = is58 ? '58mm' : '80mm';
       document.getElementById('print-modal-title').textContent = `KOT Token (${kotNo} • ${is58 ? '58mm' : '80mm'})`;
       document.getElementById('print-modal-action-btn').textContent = 'Print KOT';
       const parsedLines = parseOrderItemLines(order);
 
       area.innerHTML = `
-        <div class="text-center border-b-2 border-dashed border-slate-500 pb-2 mb-2">
-          <div class="font-extrabold text-sm tracking-tight uppercase">${state.settings.cafeName}</div>
-          <div class="text-[11px] font-extrabold bg-slate-900 text-white py-0.5 mt-1">KITCHEN ORDER TICKET</div>
+        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+          <div style="font-weight:800;font-size:12px;text-transform:uppercase;">${state.settings.cafeName}</div>
+          <div style="font-weight:700;font-size:10px;margin-top:2px;">KITCHEN ORDER TICKET</div>
         </div>
-        <div class="flex justify-between text-[11px] mb-0.5">
+        <div style="display:flex;justify-content:space-between;font-size:10px;">
           <span>Token: <strong>${kotNo}</strong></span>
           <span>Order: <strong>${order.id}</strong></span>
         </div>
-        <div class="flex justify-between text-[11px] border-b border-dashed border-slate-400 pb-1.5 mb-2">
-          <span>${order.type} ${order.table !== '-' ? '| Tbl: ' + order.table : ''}</span>
+        <div style="display:flex;justify-content:space-between;font-size:10px;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+          <span>${order.type} ${order.table !== '-' ? '| ' + order.table : ''}</span>
           <span>${order.time}</span>
         </div>
-        <div class="text-[10px] font-bold border-b border-slate-400 pb-1 mb-1 flex justify-between">
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:10px;border-bottom:1px solid #000;padding-bottom:2px;margin-bottom:3px;">
           <span>ITEM</span>
           <span>QTY</span>
         </div>
-        <div class="text-[11px] space-y-1 mb-2">
-          ${parsedLines.map(it => `<div class="flex justify-between font-bold"><span>${it.name}</span><span>${it.qty}</span></div>`).join('')}
+        <div style="font-size:10px;">
+          ${parsedLines.map(it => `<div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:2px;"><span style="word-break:break-word;padding-right:4px;">${it.name}</span><span>${it.qty}</span></div>`).join('')}
         </div>
       `;
 
@@ -3192,7 +3193,7 @@
       lastPrintedOrder = order;
       const area = document.getElementById('thermal-print-area');
       const is58 = state.settings.paperWidth === '58mm';
-      area.style.width = is58 ? '228px' : '300px';
+      area.style.width = is58 ? '196px' : '272px';
       document.getElementById('modal-paper-label').textContent = is58 ? '58mm' : '80mm';
       document.getElementById('print-modal-title').textContent = `Today Bill (${is58 ? '58mm' : '80mm'}) Preview`;
       document.getElementById('print-modal-action-btn').textContent = 'Print Bill (F8)';
@@ -3203,56 +3204,59 @@
       const gstAmt = Math.round(Number(order.gst) || 0);
 
       area.innerHTML = `
-        <div class="text-center border-b-2 border-dashed border-slate-500 pb-2 mb-2">
-          <div class="font-extrabold text-sm tracking-tight uppercase">${state.settings.cafeName}</div>
-          <div class="text-[10px] text-slate-700">Est. ${state.settings.sinceYear} • Main Branch</div>
-          ${state.settings.address ? `<div class="text-[10px] text-slate-700">${state.settings.address}</div>` : ''}
-          ${state.settings.phone ? `<div class="text-[10px] text-slate-700">Tel: ${state.settings.phone}</div>` : ''}
-          ${state.settings.gstin ? `<div class="text-[10px] text-slate-700">GSTIN: ${state.settings.gstin}</div>` : ''}
-          <div class="text-[10px] font-bold tracking-widest mt-1 border-t border-slate-300 pt-1">TAX INVOICE / RECEIPT</div>
+        <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+          <div style="font-weight:800;font-size:12px;text-transform:uppercase;">${state.settings.cafeName}</div>
+          <div style="font-size:9px;">Est. ${state.settings.sinceYear} • Main Branch</div>
+          ${state.settings.address ? `<div style="font-size:9px;">${state.settings.address}</div>` : ''}
+          ${state.settings.phone ? `<div style="font-size:9px;">Tel: ${state.settings.phone}</div>` : ''}
+          ${state.settings.gstin ? `<div style="font-size:9px;">GSTIN: ${state.settings.gstin}</div>` : ''}
+          <div style="font-size:9px;font-weight:700;margin-top:2px;border-top:1px solid #000;padding-top:2px;">TAX INVOICE / RECEIPT</div>
         </div>
 
-        <div class="text-[10px] space-y-0.5 border-b border-dashed border-slate-400 pb-1.5 mb-2">
-          <div class="flex justify-between"><span>Bill: <strong>${order.id}</strong></span><span>Date: ${order.date || getTodayLocalDateString()}</span></div>
-          <div class="flex justify-between"><span>Time: ${order.time}</span><span>${order.table !== '-' ? 'Table: <strong>' + order.table + '</strong>' : order.type}</span></div>
-          <div class="flex justify-between"><span>Type: ${order.type}</span><span>Pay: <strong>${order.payment || 'Cash'}</strong></span></div>
-          ${(order.customerName || order.customerPhone) ? `<div>Guest: <strong>${order.customerName || 'Walk-in'}</strong> ${order.customerPhone ? '(' + order.customerPhone + ')' : ''}</div>` : ''}
+        <div style="font-size:9px;border-bottom:1px dashed #000;padding-bottom:4px;margin-bottom:4px;">
+          <div style="display:flex;justify-content:space-between;"><span>Bill: <strong>${order.id}</strong></span><span>Date: ${order.date || getTodayLocalDateString()}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Time: ${order.time}</span><span>${order.table !== '-' ? 'Tbl: <strong>' + order.table + '</strong>' : order.type}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Type: ${order.type}</span><span>Pay: <strong>${order.payment || 'Cash'}</strong></span></div>
+          ${(order.customerName || order.customerPhone) ? `<div style="margin-top:1px;">Guest: <strong>${order.customerName || 'Walk-in'}</strong> ${order.customerPhone ? '(' + order.customerPhone + ')' : ''}</div>` : ''}
         </div>
 
-        <div class="text-[10px] font-bold border-b border-slate-400 pb-1 mb-1 flex justify-between items-center gap-1">
-          <span class="flex-1">ITEM</span>
-          <span class="w-8 text-center">QTY</span>
-          <span class="w-12 text-right">RATE</span>
-          <span class="w-14 text-right">AMT</span>
-        </div>
+        <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:9px;margin-bottom:4px;">
+          <thead>
+            <tr style="border-bottom:1px solid #000;font-weight:700;">
+              <th style="text-align:left;padding-bottom:2px;">ITEM</th>
+              <th style="width:24px;text-align:center;padding-bottom:2px;">QTY</th>
+              <th style="width:40px;text-align:right;padding-bottom:2px;">RATE</th>
+              <th style="width:46px;text-align:right;padding-bottom:2px;">AMT</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${parsedLines.map(it => {
+              const lineAmt = it.amount > 0 ? it.amount : (Number(it.rate || 0) * Number(it.qty || 1));
+              return `
+                <tr>
+                  <td style="text-align:left;padding:2px 2px 2px 0;word-break:break-word;font-weight:600;">${it.name}</td>
+                  <td style="text-align:center;padding:2px 0;">${it.qty}</td>
+                  <td style="text-align:right;padding:2px 0;">${it.rate > 0 ? formatINR(it.rate) : '-'}</td>
+                  <td style="text-align:right;padding:2px 0;font-weight:700;">${lineAmt > 0 ? formatINR(lineAmt) : '-'}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
 
-        <div class="text-[10px] space-y-1 mb-2">
-          ${parsedLines.map(it => {
-            const lineAmt = it.amount > 0 ? it.amount : (Number(it.rate || 0) * Number(it.qty || 1));
-            return `
-              <div class="flex justify-between items-center gap-1 leading-tight">
-                <span class="font-semibold flex-1 break-words">${it.name}</span>
-                <span class="w-8 text-center shrink-0">${it.qty}</span>
-                <span class="w-12 text-right shrink-0">${it.rate > 0 ? formatINR(it.rate) : '-'}</span>
-                <span class="w-14 text-right font-bold shrink-0">${lineAmt > 0 ? formatINR(lineAmt) : '-'}</span>
-              </div>
-            `;
-          }).join('')}
-        </div>
-
-        <div class="border-t border-dashed border-slate-400 pt-1.5 space-y-0.5 text-[11px]">
+        <div style="border-top:1px dashed #000;padding-top:4px;font-size:10px;">
           ${gstAmt > 0 ? `
-            <div class="flex justify-between"><span>Sub Total</span><span>${formatINR(subAmt)}</span></div>
-            <div class="flex justify-between"><span>GST (${state.settings.taxPercent || 0}%)</span><span>${formatINR(gstAmt)}</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>Sub Total</span><span>${formatINR(subAmt)}</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>GST (${state.settings.taxPercent || 0}%)</span><span>${formatINR(gstAmt)}</span></div>
           ` : ''}
-          <div class="border-t-2 border-dashed border-slate-600 pt-1.5 mt-1 flex justify-between font-extrabold text-sm">
+          <div style="border-top:1px dashed #000;padding-top:3px;margin-top:3px;display:flex;justify-content:space-between;font-weight:800;font-size:11px;">
             <span>GRAND TOTAL</span>
             <span>${formatINR(totalAmt)}</span>
           </div>
         </div>
 
-        <div class="text-[10px] text-center mt-2.5 pt-1.5 border-t border-dashed border-slate-400">
-          <div class="font-bold">Thank You for Dining With Us!</div>
+        <div style="font-size:9px;text-align:center;margin-top:6px;padding-top:4px;border-top:1px dashed #000;">
+          <div style="font-weight:700;">Thank You for Dining With Us!</div>
           <div>Please Visit Again</div>
         </div>
       `;
