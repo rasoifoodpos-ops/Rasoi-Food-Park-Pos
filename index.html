@@ -103,21 +103,30 @@
     .receipt-brand { font-size: 15px; line-height: 1.2; font-weight: 800; letter-spacing: .35px; text-transform: uppercase; }
     .receipt-muted { font-size: 9px; }
     .receipt-rule { border: 0; border-top: 1px dashed #333; margin: 5px 0; }
-    .receipt-meta { display: flex; justify-content: space-between; gap: 5px; margin: 2px 0; }
+    .receipt-meta { display:flex; justify-content:space-between; gap:2mm; margin:2px 0; width:100%; }
+    .receipt-meta > span { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+    .receipt-meta > span:last-child { text-align:right; }
     .receipt-items-head, .receipt-item-row {
-      display: grid;
-      grid-template-columns: minmax(0,1fr) 7mm 14mm 15mm;
-      column-gap: 1mm;
-      align-items: start;
+      display:grid;
+      /* Compact fixed numeric columns; item name receives all remaining width. */
+      grid-template-columns:minmax(0,1fr) 7mm 12mm 14mm;
+      column-gap:1mm;
+      align-items:start;
+      width:100%;
+      min-width:0;
+      box-sizing:border-box;
     }
-    .receipt-items-head { font-weight: 800; border-bottom: 1px solid #222; padding: 3px 0; }
-    .receipt-item-row { padding: 3px 0; border-bottom: 1px dotted #aaa; }
-    .receipt-item-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-    .receipt-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .receipt-items-head { font-weight:800; border-bottom:1px solid #222; padding:3px 0; }
+    .receipt-item-row { padding:3px 0; border-bottom:1px dotted #aaa; }
+    .receipt-item-name { display:block; min-width:0; max-width:100%; font-weight:600; white-space:normal; overflow-wrap:anywhere; word-break:normal; }
+    .receipt-num { min-width:0; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .kot-item-row { display:flex; justify-content:space-between; align-items:flex-start; gap:2mm; width:100%; min-width:0; box-sizing:border-box; padding:4px 0; border-bottom:1px dotted #999; font-size:12px; font-weight:700; }
+    .kot-item-name { display:block; flex:1 1 auto; min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; word-break:normal; }
+    .kot-item-row > span:last-child { flex:0 0 8mm; min-width:8mm; text-align:right; white-space:nowrap; }
     .receipt-total-row { display:flex; justify-content:space-between; gap:6px; padding:2px 0; }
     .receipt-grand { font-size: 14px; font-weight: 900; border-top: 2px solid #111; margin-top: 4px; padding-top: 5px; }
-    .kot-item-row { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px dotted #999; font-size:12px; font-weight:700; }
-    .kot-item-name { min-width:0; overflow-wrap:anywhere; }
+    .kot-item-row { display:flex; justify-content:space-between; align-items:flex-start; gap:2mm; width:100%; min-width:0; box-sizing:border-box; padding:4px 0; border-bottom:1px dotted #999; font-size:12px; font-weight:700; }
+    .kot-item-name { display:block; flex:1 1 auto; min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 
     @media print {
       @page { margin: 0; }
@@ -134,52 +143,43 @@
       }
       /* Print ONLY the dedicated receipt sheet. This prevents app controls,
          preview headings and the rest of the dashboard becoming extra pages. */
-      body:not(.report-print-mode) > *:not(#direct-print-sheet) { display: none !important; }
-      body.report-print-mode > #direct-print-sheet { display: none !important; }
-      body.report-print-mode > #pos-app-root { display: block !important; filter: none !important; }
-      body.report-print-mode #sidebar,
-      body.report-print-mode header,
-      body.report-print-mode footer,
-      body.report-print-mode #toast-banner,
-      body.report-print-mode #print-modal,
-      body.report-print-mode #auth-modal,
-      body.report-print-mode #bill-delete-approval-modal { display: none !important; }
-      body.report-print-mode #view-container {
-        display: block !important; width: 100% !important; max-width: none !important;
-        padding: 0 !important; margin: 0 !important; color: #111 !important;
-        background: #fff !important;
-      }
-      body.report-print-mode #view-container * {
-        color: #111 !important; box-shadow: none !important; text-shadow: none !important;
-        -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
-      }
-      body:not(.report-print-mode) #direct-print-sheet {
+      body > *:not(#direct-print-sheet) { display: none !important; }
+      #direct-print-sheet {
         display: block !important;
         position: static !important;
-        width: var(--receipt-paper-width, 76mm) !important;
-        max-width: var(--receipt-paper-width, 76mm) !important;
+        width: var(--receipt-paper-width, 72mm) !important;
+        max-width: var(--receipt-paper-width, 72mm) !important;
         margin: 0 !important;
-        padding: 0 1mm !important;
+        padding: 0 2.5mm 0 6.5mm !important; /* extra left safety gutter for Epson TM-T82X */
         background: #fff !important;
         color: #000 !important;
         font-family: Arial, Helvetica, sans-serif !important;
         font-size: 10px !important;
         line-height: 1.25 !important;
         box-sizing: border-box !important;
+        overflow: visible !important;
         page-break-before: avoid !important;
         page-break-after: avoid !important;
         break-before: avoid-page !important;
         break-after: avoid-page !important;
       }
       #direct-print-sheet * {
+        box-sizing: border-box !important;
+        max-width: 100% !important;
         color: #000 !important;
         box-shadow: none !important;
         text-shadow: none !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      .receipt-root { width:100% !important; }
-      .receipt-item-row, .kot-item-row { break-inside: avoid !important; page-break-inside: avoid !important; }
+      .receipt-root { display:block !important; width:100% !important; max-width:100% !important; margin:0 !important; padding:0 !important; overflow:visible !important; }
+      .receipt-meta { width:100% !important; min-width:0 !important; gap:2mm !important; }
+      .receipt-meta > span { min-width:0 !important; overflow-wrap:anywhere !important; }
+      .kot-item-row { display:flex !important; justify-content:space-between !important; gap:2mm !important; align-items:flex-start !important; }
+      .kot-item-name { flex:1 1 0 !important; min-width:0 !important; max-width:100% !important; white-space:normal !important; overflow-wrap:anywhere !important; }
+      .receipt-items-head, .receipt-item-row, .kot-item-row { width:100% !important; max-width:100% !important; break-inside:avoid !important; page-break-inside:avoid !important; }
+      .receipt-item-name, .kot-item-name { min-width:0 !important; white-space:normal !important; overflow-wrap:anywhere !important; }
+      .receipt-num, .kot-item-row > span:last-child { white-space:nowrap !important; flex:0 0 8mm !important; min-width:8mm !important; text-align:right !important; }
     }
   </style>
 </head>
@@ -1502,7 +1502,7 @@
             <button onclick="navigateTo('tables')" class="action-purple rounded-2xl p-4 text-white flex flex-col items-center justify-center gap-1.5 shadow-lg hover:brightness-110 transition min-h-[104px]"><span class="text-sm font-extrabold">Table Order</span></button>
             <button onclick="quickStartOrder('Takeaway')" class="action-orange rounded-2xl p-4 text-white flex flex-col items-center justify-center gap-1.5 shadow-lg hover:brightness-110 transition min-h-[104px]"><span class="text-sm font-extrabold">Takeaway</span></button>
             <button onclick="quickStartOrder('Delivery')" class="action-sky rounded-2xl p-4 text-white flex flex-col items-center justify-center gap-1.5 shadow-lg hover:brightness-110 transition min-h-[104px]"><span class="text-sm font-extrabold">Delivery</span></button>
-            <button onclick="state.orders[0] ? openPrintBillForOrder(state.orders[0]) : showToast('No bill to print yet')" class="action-teal rounded-2xl p-4 text-white flex flex-col items-center justify-center gap-1.5 shadow-lg hover:brightness-110 transition min-h-[104px]"><span class="text-sm font-extrabold">Print Bill</span><span class="text-[11px] text-sky-100">(F8)</span></button>
+            <button onclick="state.orders[0] ? printBillDirect(state.orders[0]) : showToast('No bill to print yet')" class="action-teal rounded-2xl p-4 text-white flex flex-col items-center justify-center gap-1.5 shadow-lg hover:brightness-110 transition min-h-[104px]"><span class="text-sm font-extrabold">Print Bill</span><span class="text-[11px] text-sky-100">(F8)</span></button>
           </div>
 
           <div class="xl:col-span-6 card-surface p-4 flex flex-col justify-between">
@@ -1939,7 +1939,7 @@
           showToast(`Today Bill ${orderId} saved (${formatINR(total)} • ${payMethod})${stockNote}`);
         } else {
           showToast(`Today Bill ${orderId} settled (${formatINR(total)})${stockNote}`);
-          openPrintBillForOrder(newOrder);
+          printBillDirect(newOrder);
         }
       } finally {
         setTimeout(() => { _isSubmittingPosOrder = false; }, 600);
@@ -2448,13 +2448,7 @@
       showToast(`Excel report (.csv) downloaded for ${rep.rangeTag}`);
     }
 
-    function downloadReportPdf() {
-      document.body.classList.add('report-print-mode');
-      const cleanup = () => document.body.classList.remove('report-print-mode');
-      window.addEventListener('afterprint', cleanup, { once: true });
-      window.print();
-      setTimeout(cleanup, 5000);
-    }
+    function downloadReportPdf() { window.print(); }
 
     function renderReportsView() {
       const rep = getFilteredReportData();
@@ -3222,11 +3216,11 @@
       if (!sheet || !area || !area.innerHTML.trim()) return;
 
       const is58 = state.settings.paperWidth === '58mm';
-      const paperWidth = is58 ? '56mm' : '76mm';
+      const paperWidth = is58 ? '52mm' : '72mm';
       document.documentElement.style.setProperty('--receipt-paper-width', paperWidth);
       sheet.style.setProperty('--receipt-paper-width', paperWidth);
       sheet.style.width = paperWidth;
-      sheet.innerHTML = `<div class="receipt-root" style="width:${paperWidth};">${area.innerHTML}</div>`;
+      sheet.innerHTML = `<div class="receipt-root" style="width:100%;max-width:100%;box-sizing:border-box;">${area.innerHTML}</div>`;
 
       isPrintingNow = true;
       _lastPrintStartedAt = now;
@@ -3250,14 +3244,14 @@
       lastPrintedOrder = { ...order, _kotNo: kotNo };
       const area = document.getElementById('thermal-print-area');
       const is58 = state.settings.paperWidth === '58mm';
-      area.style.width = is58 ? '228px' : '300px';
+      area.style.width = is58 ? '196px' : '272px';
       document.getElementById('modal-paper-label').textContent = is58 ? '58mm' : '80mm';
       document.getElementById('print-modal-title').textContent = `KOT Token (${kotNo} • ${is58 ? '58mm' : '80mm'})`;
       document.getElementById('print-modal-action-btn').textContent = 'Print KOT';
       const parsedLines = parseOrderItemLines(order);
 
       area.innerHTML = `
-        <div class="receipt-root" style="width:${is58 ? '56mm' : '76mm'};">
+        <div class="receipt-root" style="width:100%;max-width:100%;box-sizing:border-box;">
           <div class="receipt-center" style="padding-bottom:5px;border-bottom:2px dashed #222;">
             <div class="receipt-brand">${state.settings.cafeName || 'Rasoi Food Park'}</div>
             <div class="receipt-muted">KITCHEN ORDER TICKET</div>
@@ -3283,7 +3277,7 @@
       lastPrintedOrder = order;
       const area = document.getElementById('thermal-print-area');
       const is58 = state.settings.paperWidth === '58mm';
-      area.style.width = is58 ? '228px' : '300px';
+      area.style.width = is58 ? '196px' : '272px';
       document.getElementById('modal-paper-label').textContent = is58 ? '58mm' : '80mm';
       document.getElementById('print-modal-title').textContent = `Today Bill (${is58 ? '58mm' : '80mm'}) Preview`;
       document.getElementById('print-modal-action-btn').textContent = 'Print Bill (F8)';
@@ -3294,7 +3288,7 @@
       const gstAmt = Math.round(Number(order.gst) || 0);
 
       area.innerHTML = `
-        <div class="receipt-root" style="width:${is58 ? '56mm' : '76mm'};">
+        <div class="receipt-root" style="width:100%;max-width:100%;box-sizing:border-box;">
           <div class="receipt-center" style="padding-bottom:5px;border-bottom:2px dashed #222;">
             <div class="receipt-brand">${state.settings.cafeName || 'Rasoi Food Park'}</div>
             <div class="receipt-muted">Est. ${state.settings.sinceYear || '2024'} • Main Branch</div>
@@ -3342,6 +3336,19 @@
       document.getElementById('print-modal').classList.remove('hidden');
     }
 
+
+    // Direct billing print: skips the preview modal for normal POS checkout.
+    // The preview remains available through openPrintBillForOrder() when needed.
+    function printBillDirect(order) {
+      if (!order) return;
+      openPrintBillForOrder(order);
+      const modal = document.getElementById('print-modal');
+      if (modal) modal.classList.add('hidden');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => printActiveReceiptUniversal());
+      });
+    }
+
     function closePrintModal() { document.getElementById('print-modal').classList.add('hidden'); }
     function togglePaperWidth() {
       state.settings.paperWidth = state.settings.paperWidth === '80mm' ? '58mm' : '80mm';
@@ -3383,7 +3390,7 @@
       document.addEventListener('keydown', (e) => {
         if (!isPosSessionUnlocked) return;
         if (e.key === 'F2') { e.preventDefault(); quickStartOrder('Dine In'); }
-        else if (e.key === 'F8') { e.preventDefault(); if (state.orders[0] && !isPrintingNow) openPrintBillForOrder(state.orders[0]); }
+        else if (e.key === 'F8') { e.preventDefault(); if (state.orders[0] && !isPrintingNow) printBillDirect(state.orders[0]); }
         else if (e.key === 'Escape') { closePrintModal(); closeAuthModal(); closeBillDeleteModal(); toggleMobileSidebar(false); }
       });
     }
