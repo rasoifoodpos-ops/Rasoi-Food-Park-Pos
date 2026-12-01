@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasoi Food Park POS | v2.9 Final</title>
+  <title>Rasoi Food Park POS | v3.0 Final</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -86,42 +86,32 @@
       padding: 10px;
     }
     body.pos-locked #pos-app-root { filter: blur(8px); pointer-events: none; user-select: none; }
+    #direct-print-sheet { display: none; }
     @media print {
       @page { margin: 2mm; }
-      body * { visibility: hidden !important; }
-      #thermal-print-area, #thermal-print-area * { visibility: visible !important; }
-      #print-modal {
-        position: fixed !important;
-        inset: 0 !important;
-        background: transparent !important;
-        display: block !important;
-        padding: 0 !important;
-        margin: 0 !important;
-      }
-      #print-modal-card {
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        max-width: none !important;
-        width: auto !important;
-      }
-      #print-modal-header, #print-modal-preview-box, #print-modal-footer {
+      #pos-app-root, #print-modal, #auth-modal, #bill-delete-approval-modal, #toast-banner {
         display: none !important;
       }
-      #thermal-print-area {
-        position: static !important;
-        box-shadow: none !important;
-        border: none !important;
-        border-radius: 0 !important;
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #direct-print-sheet {
+        display: block !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: 'Courier New', Courier, monospace !important;
         margin: 0 auto !important;
-        padding: 2px !important;
+        padding: 4px !important;
       }
     }
   </style>
 </head>
 <body class="pos-shell pos-locked text-slate-100 antialiased">
+  <div id="direct-print-sheet"></div>
+
   <div id="pos-app-root" class="min-h-screen flex flex-col">
     <div class="flex-1 flex min-w-0">
       <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-30 bg-black/70 hidden lg:hidden"></div>
@@ -206,7 +196,7 @@
           <div class="flex items-center gap-3">
             <span class="font-bold text-slate-200">Rasoi Food Park POS</span>
             <span class="text-slate-600">|</span>
-            <span>v2.9 Final (Today Bill + 1s Auto Sync)</span>
+            <span>v3.0 Final (Today Bill + 1s Auto Sync)</span>
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
@@ -342,7 +332,7 @@
 
   <script>
     const STORAGE_KEY = 'RASOI_FOOD_PARK_POS_V2_STATE';
-    const STATE_VERSION = 29;
+    const STATE_VERSION = 30;
     const SYNC_CHANNEL_NAME = 'RASOI_FOOD_PARK_POS_SYNC_V2';
     const LIVE_SYNC_INTERVAL_MS = 1000;
     const FIREBASE_ROOM_URL = 'https://rasoi-food-park-d2aab-default-rtdb.asia-southeast1.firebasedatabase.app/pos_rooms/RasoiFoodPark2026_v2.json';
@@ -1780,7 +1770,7 @@
       saveState(true);
       openPrintKotForOrder(kotOrderObj, kotNo);
       showToast(`KOT Token ${kotNo} ready`);
-      setTimeout(() => { try { window.print(); } catch (e) {} }, 120);
+      setTimeout(() => { printActiveReceiptUniversal(); }, 120);
     }
 
     function submitPosOrder(initialStatus = 'Completed', opts = {}) {
@@ -2988,7 +2978,7 @@
         date: getTodayLocalDateString()
       };
       openPrintBillForOrder(sample);
-      setTimeout(() => { try { window.print(); } catch (e) {} }, 120);
+      setTimeout(() => { printActiveReceiptUniversal(); }, 120);
     }
 
     function openAuthModal() {
@@ -3145,6 +3135,12 @@
 
     function printActiveReceiptUniversal() {
       if (isPrintingNow) return;
+      const sheet = document.getElementById('direct-print-sheet');
+      const area = document.getElementById('thermal-print-area');
+      if (!sheet || !area) return;
+      const is58 = state.settings.paperWidth === '58mm';
+      sheet.style.width = is58 ? '56mm' : '76mm';
+      sheet.innerHTML = `<div style="width:${is58 ? '56mm' : '76mm'};color:#000;background:#fff;font-family:'Courier New',Courier,monospace;font-size:11px;">${area.innerHTML}</div>`;
       isPrintingNow = true;
       try {
         window.print();
